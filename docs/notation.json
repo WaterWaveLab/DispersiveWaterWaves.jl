@@ -1,0 +1,28 @@
+{
+  "waves": [
+    ["x", "Position along the channel", "m"],
+    ["t", "Time", "s"],
+    ["d", "Depth of the still water", "m"],
+    ["η", "Elevation of the surface", "m"],
+    ["H", "Whole depth d + η", "m"],
+    ["u", "Velocity averaged over the depth", "m/s"],
+    ["q", "Second variable of the state", "m/s"],
+    ["g", "Gravity", "m/s²"],
+    ["ρ", "Density", "kg/m³"],
+    ["σ", "Surface tension", "N/m"],
+    ["τ", "Bond number σ/(ρgd²)", "1"],
+    ["β", "Parameter of the equations of Serre", "1"],
+    ["γ", "1/3 + β/2", "1"],
+    ["ε", "Parameter of the regularised equations", "1"],
+    ["a", "Height of a wave", "m"],
+    ["λ", "Length of a wave", "m"],
+    ["c", "Speed of a wave", "m/s"],
+    ["c_0", "Speed √(gd) of long waves", "m/s"],
+    ["k", "Angular wavenumber", "rad/m"],
+    ["ω", "Angular frequency", "rad/s"],
+    ["L", "Length of the box", "m"],
+    ["ℋ", "Energy over the density", "m⁴/s²"],
+    ["ν", "Damping rate", "1/s"],
+    ["s", "Strength of the gusts", "m²/(s√s)"]
+  ]
+}

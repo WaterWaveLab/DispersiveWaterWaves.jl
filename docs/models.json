@@ -1,0 +1,994 @@
+[
+  {
+    "key": "kdv",
+    "name": "The equation of Korteweg and de Vries",
+    "equation": "\\eta_t + c_0\\left(\\eta + \\frac{3}{4d}\\eta^2 + \\frac{1 - 3\\tau}{6}d^2\\eta_{xx}\\right)_x = 0",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "c₀",
+        "Speed of long waves, ``\\sqrt{gd}``",
+        "m/s"
+      ],
+      [
+        "d",
+        "Depth of the still water",
+        "m"
+      ],
+      [
+        "τ",
+        "Bond number ``\\sigma/(\\rho gd^2)`` of the surface tension ``\\sigma`` and the density ``\\rho``",
+        "1"
+      ],
+      [
+        "x",
+        "Position along the channel",
+        "m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "Long low waves that run towards larger ``x``. High water runs faster and steepens the wave, the third derivative spreads it, and a solitary wave holds the two in balance.",
+    "assumes": "The height over the depth and ``(kd)^2`` are small and of similar size, and no wave comes the other way. The option `nonlinearity` takes more powers of ``\\eta/d`` into the speed of a long wave.",
+    "suits": "Use it for one long low wave or a train that runs one way, and wherever a formula helps. Its small waves are one per cent too slow at ``kd`` = [kd_kdv](@number), when they are 9.3 depths long, and those shorter than 2.6 depths run backwards. A hump ``d/5`` high and five depths wide departs from the full equations by [hump_kdv](@number) per cent over 20 depths, and the same wave as a trough by [trough_kdv](@number) per cent. With `nonlinearity = :full` the hump is [hump_kdvfull](@number) per cent away.",
+    "conserves": "The volume, ``\\int\\eta^2\\,\\mathrm{d}x`` and ``\\int(\\eta^3/(4d) - (1 - 3\\tau)d^2\\eta_x^2/12)\\,\\mathrm{d}x``. The library returns the combinations of them whose leading terms are the momentum and the energy of low waves on water. The equation has infinitely many further constant integrals, see [Miura1968](@cite), p. 1205.",
+    "solutions": "The solitary wave ``\\eta = a\\,\\mathrm{sech}^2(\\kappa(x - ct))`` with ``\\kappa^2 = 3a/(4(1 - 3\\tau)d^3)`` and ``c = c_0(1 + a/(2d))``, see [Korteweg1895](@cite), p. 429, Eq. (17), and periodic trains, see p. 430, Eq. (20). For ``\\tau > 1/3`` the solitary wave is a trough, as noted on the same page and observed on a thin fluid layer by [Falcon2002](@cite).",
+    "source": "The equation first appeared in a footnote of [Boussinesq1877](@cite), p. 360, Eq. (283 bis), and was derived again with surface tension in [Korteweg1895](@cite), p. 428, Eqs. (12) and (13).",
+    "use": "Write `p = KortewegDeVries(box)`. The state holds the elevation alone, so start from [`solitary_wave`](@ref), [`cnoidal_wave`](@ref) or `coefficients(p, η)` and call [`evolve!`](@ref).",
+    "covers": [
+      "KortewegDeVries",
+      "nonlinearity"
+    ]
+  },
+  {
+    "key": "bbm",
+    "name": "The equation of Benjamin, Bona and Mahony",
+    "equation": "\\eta_t + c_0\\left(\\eta + \\frac{3}{4d}\\eta^2\\right)_x - \\frac{1 - 3\\tau}{6}d^2\\eta_{xxt} = 0",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "c₀",
+        "Speed of long waves, ``\\sqrt{gd}``",
+        "m/s"
+      ],
+      [
+        "d",
+        "Depth of the still water",
+        "m"
+      ],
+      [
+        "τ",
+        "Bond number ``\\sigma/(\\rho gd^2)`` of the surface tension ``\\sigma`` and the density ``\\rho``",
+        "1"
+      ],
+      [
+        "x",
+        "Position along the channel",
+        "m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "The same waves as the equation of Korteweg and de Vries, with a derivative in time in place of one in space. No wave runs backwards, and the shortest hardly move.",
+    "assumes": "The assumptions are those of the equation of Korteweg and de Vries. The two differ by terms that both neglect. The Bond number ``\\tau`` must stay below 1/3.",
+    "suits": "Use it for long low waves that run one way when the start also holds short ones. Its small waves are one per cent too slow at ``kd`` = [kd_bbm](@number), when they are 7.4 depths long. A hump ``d/5`` high and five depths wide departs from the full equations by [hump_bbm](@number) per cent over 20 depths, and the same wave as a trough by [trough_bbm](@number) per cent. A run needs about half as many evaluations as one of the equation of Korteweg and de Vries.",
+    "conserves": "The volume, ``\\int(\\eta^2 + (1 - 3\\tau)d^2\\eta_x^2/6)\\,\\mathrm{d}x`` and ``\\int(\\eta^2/2 + \\eta^3/(4d))\\,\\mathrm{d}x``. The library returns the combinations of them whose leading terms are the momentum and the energy of low waves on water.",
+    "solutions": "The solitary wave ``\\eta = a\\,\\mathrm{sech}^2(\\kappa(x - ct))`` with ``\\kappa^2 = 3a/(2(1 - 3\\tau)d^2(2d + a))`` and ``c = c_0(1 + a/(2d))``, and periodic trains.",
+    "source": "An undular bore was first computed with this equation in [Peregrine1966](@cite), p. 322, Eq. (3), and its mathematical theory was developed in [Benjamin1972a](@cite), p. 47, Eq. (a), and p. 48, Eq. (1.2).",
+    "use": "Write `p = BenjaminBonaMahony(box)` and go on as for [`KortewegDeVries`](@ref). The options are the same.",
+    "covers": [
+      "BenjaminBonaMahony"
+    ]
+  },
+  {
+    "key": "kawahara",
+    "name": "The equation of Kawahara",
+    "equation": "\\eta_t + c_0\\left(\\eta + \\frac{3}{4d}\\eta^2 + \\mu_1d^2\\eta_{xx} + \\mu_2d^4\\eta_{xxxx}\\right)_x = 0",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "c₀",
+        "Speed of long waves, ``\\sqrt{gd}``",
+        "m/s"
+      ],
+      [
+        "μ₁",
+        "The number ``(1 - 3\\tau)/6``",
+        "1"
+      ],
+      [
+        "μ₂",
+        "The number ``19/360 - \\tau/12 - \\tau^2/8``",
+        "1"
+      ],
+      [
+        "d",
+        "Depth of the still water",
+        "m"
+      ],
+      [
+        "τ",
+        "Bond number ``\\sigma/(\\rho gd^2)`` of the surface tension ``\\sigma`` and the density ``\\rho``",
+        "1"
+      ],
+      [
+        "x",
+        "Position along the channel",
+        "m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "Long low waves in a layer a few millimetres deep, where gravity and surface tension bend the speed of small waves in opposite ways. The fifth derivative then shapes the wave.",
+    "assumes": "The Bond number ``\\tau`` is close to 1/3, which on water means a depth of about half a centimetre. The height over the depth is as small as ``(kd)^4``, and no wave comes the other way.",
+    "suits": "Use it when ``\\tau`` is close to 1/3. Take another equation when surface tension is weak. Short waves then run as fast as the crest of a hump and drain it. A hump ``d/5`` high and five depths wide departs from the full equations by [hump_kawahara](@number) per cent over 20 depths, and the same wave as a trough by [trough_kawahara](@number) per cent.",
+    "conserves": "The volume, ``\\int\\eta^2\\,\\mathrm{d}x`` and ``\\int(\\eta^3/(4d) - \\mu_1d^2\\eta_x^2/2 + \\mu_2d^4\\eta_{xx}^2/2)\\,\\mathrm{d}x``.",
+    "solutions": "For ``1/3 < \\tau < 0.397`` one trough has a formula, ``\\eta = a\\,\\mathrm{sech}^4(\\kappa(x - ct))`` with ``\\kappa^2 = -\\mu_1/(52\\mu_2d^2)``, ``a = -70\\mu_1^2d/(169\\mu_2)`` and ``c = c_0(1 + 18a/(35d))``. Yamamoto and Takizawa found this form, as reviewed in [Kichenassamy1992](@cite), p. 1145, while depression solitary waves on a thin layer were observed by [Falcon2002](@cite). The other steady waves come from Newton’s method.",
+    "source": "Steady oscillatory waves of this equation were studied in [Kawahara1972](@cite), p. 260, Eq. (1), who credits Hasimoto with its derivation; the two dispersion coefficients with surface tension appear in [Dinvay2017](@cite), p. 1126, Eq. (1.4).",
+    "use": "Write `p = Kawahara(box; surface_tension=0.073)` with a box in metres and its density in kg/m³. All equations take the option `surface_tension`, in N/m.",
+    "covers": [
+      "Kawahara",
+      "surface_tension"
+    ]
+  },
+  {
+    "key": "whitham",
+    "name": "The equation of Whitham",
+    "equation": "\\begin{aligned} \\eta_t + \\left(C\\eta + \\frac{3c_0}{4d}\\eta^2\\right)_x &= 0 \\\\ C(k)^2 &= \\left(\\frac{g}{k} + \\frac{\\sigma k}{\\rho}\\right)\\tanh kd \\end{aligned}",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "C",
+        "Operator that multiplies the wave of wavenumber ``k`` by its speed",
+        "m/s"
+      ],
+      [
+        "c₀",
+        "Speed of long waves, ``\\sqrt{gd}``",
+        "m/s"
+      ],
+      [
+        "k",
+        "Wavenumber",
+        "rad/m"
+      ],
+      [
+        "d",
+        "Depth of the still water",
+        "m"
+      ],
+      [
+        "g",
+        "Acceleration of gravity",
+        "m/s²"
+      ],
+      [
+        "σ",
+        "Surface tension",
+        "N/m"
+      ],
+      [
+        "ρ",
+        "Density",
+        "kg/m³"
+      ],
+      [
+        "x",
+        "Position along the channel",
+        "m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "Low waves of every length that run one way. In still water each sine wave has the speed of the full equations.",
+    "assumes": "The waves are low and none comes the other way. The product ``\\eta^2`` is that of long waves, so that short waves must be very low.",
+    "suits": "Use it for low waves that run one way when short and long ones travel together, and for troughs. Of the equations for one direction it comes closest to the full ones on troughs and on humps up to ``d/5`` high and about three depths wide. A hump ``d/5`` high and five depths wide departs from the full equations by [hump_whitham](@number) per cent over 20 depths, and the same wave as a trough by [trough_whitham](@number) per cent. On humps so wide the equation of Benjamin, Bona and Mahony is four to six times closer.",
+    "conserves": "The volume, ``\\int\\eta^2\\,\\mathrm{d}x`` and ``\\int(\\eta C\\eta/2 + c_0\\eta^3/(4d))\\,\\mathrm{d}x``.",
+    "solutions": "No formula is known. Solitary waves and trains exist up to a highest one with a cusp at its crest, see [Ehrnstrom2023](@cite), p. 126. High waves can break, their slope becoming vertical, as [Hur2017](@cite) proved, see p. 410.",
+    "source": "This nonlocal model was proposed in [Whitham1967a](@cite), p. 22, Eq. (67), and p. 23, Eq. (68), and extended with surface tension in [Dinvay2017](@cite), pp. 1125 to 1126, Eqs. (1.1) and (1.2).",
+    "use": "Write `p = Whitham(box)` and go on as for [`KortewegDeVries`](@ref). The options are the same.",
+    "covers": [
+      "Whitham"
+    ]
+  },
+  {
+    "key": "boussinesq",
+    "name": "The Boussinesq equations",
+    "equation": "\\begin{aligned} \\eta_t + dq_x + (\\eta q)_x + ad^3q_{xxx} - bd^2\\eta_{xxt} &= 0 \\\\ q_t + g\\eta_x + qq_x + (c - \\tau)gd^2\\eta_{xxx} - d'd^2q_{xxt} &= 0 \\end{aligned}",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "q",
+        "Horizontal velocity at one level of the water",
+        "m/s"
+      ],
+      [
+        "a, b, c, d′",
+        "Four numbers with the sum 1/3",
+        "1"
+      ],
+      [
+        "τ",
+        "Bond number ``\\sigma/(\\rho gd^2)`` of the surface tension ``\\sigma`` and the density ``\\rho``",
+        "1"
+      ],
+      [
+        "d",
+        "Depth of the still water",
+        "m"
+      ],
+      [
+        "g",
+        "Acceleration of gravity",
+        "m/s²"
+      ],
+      [
+        "x",
+        "Position along the channel",
+        "m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "Long low waves that run both ways, meet and climb walls. The four numbers choose the level at which the velocity ``q`` is measured and the speed of the shorter waves.",
+    "assumes": "The height over the depth and ``(kd)^2`` are small and of similar size. The products of ``\\eta`` and ``q`` keep the form that they have in the shallow water equations.",
+    "suits": "Use them for low waves that run both ways when the equations of Serre, Green and Naghdi cost too much. One evaluation costs [cost_boussinesq](@number) times less. Take `:beji_nadaoka` or `:nwogu` for waves a few depths long and for troughs, and `:bbm` for humps wider than five depths. Small waves are one per cent wrong at ``kd`` = [kd_bbm](@number) with `:bbm`, [kd_classical](@number) with `:peregrine` and `:bona_smith`, [kd_improved](@number) with `:beji_nadaoka` and [kd_nwogu](@number) with `:nwogu`.",
+    "conserves": "The volume and ``\\int q\\,\\mathrm{d}x``. When ``b = d'``, as in `:bbm` and `:bona_smith`, also ``\\int(\\eta q + bd^2\\eta_xq_x)\\,\\mathrm{d}x`` and the energy, divided by the density, ``\\int(dq^2 - ad^3q_x^2 + g\\eta^2 + (\\tau - c)gd^2\\eta_x^2 + \\eta q^2)/2\\,\\mathrm{d}x``.",
+    "solutions": "Solitary waves and trains come from Newton’s method. Some systems have one with a formula. For the numbers ``(0, 7/30, -2/15, 7/30)`` it is ``\\eta = (d/2)\\,\\mathrm{sech}^2(\\sqrt{15/56}\\,(x - ct)/d)`` with ``c^2 = 32gd/21``, which follows from the theorem of [Chen1998b](@cite), p. 46.",
+    "source": "The four-parameter family was derived in [Bona2002](@cite), pp. 285 to 286, uniting the named systems of [Peregrine1966](@cite), p. 322, Eqs. (1) and (2), [Bona1998](@cite), p. 192, Eqs. (3) and (4), [Bona1976](@cite), p. 167, [Nwogu1993](@cite), p. 622, Eqs. (25a) and (25b), and [Beji1996](@cite), p. 694, Eqs. (6) and (7).",
+    "use": "Write `p = Boussinesq(box, :nwogu)` with a name, or give four numbers, `p = Boussinesq(box, (0, 1/6, 0, 1/6))`. Start from [`solitary_wave`](@ref), [`cnoidal_wave`](@ref) or `coefficients(p, η, u)`, where `u` is the velocity averaged over the depth.",
+    "covers": [
+      "Boussinesq"
+    ]
+  },
+  {
+    "key": "whitham-boussinesq",
+    "name": "The Whitham–Boussinesq equations",
+    "equation": "\\begin{aligned} \\eta_t + dq_x + K(\\eta q)_x &= 0 \\\\ q_t + gK\\eta_x + K(qq_x) &= 0 \\\\ K(k) &= \\frac{\\tanh kd}{kd} \\end{aligned}",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "q",
+        "Velocity that the solver advances",
+        "m/s"
+      ],
+      [
+        "K",
+        "Operator that multiplies the wave of wavenumber ``k`` by ``\\tanh(kd)/(kd)``",
+        "1"
+      ],
+      [
+        "k",
+        "Wavenumber",
+        "rad/m"
+      ],
+      [
+        "d",
+        "Depth of the still water",
+        "m"
+      ],
+      [
+        "g",
+        "Acceleration of gravity",
+        "m/s²"
+      ],
+      [
+        "x",
+        "Position along the channel",
+        "m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "Low waves of every length that run both ways. In still water each sine wave has the speed of the full equations. The lines above are the form `:dinvay`.",
+    "assumes": "The waves are low. The products are those of long waves, smoothed by ``K`` in the form `:dinvay` and left alone in `:hur_pandey` and `:aceves_sanchez`. In the last form short waves grow without limit where the surface lies below still water, and the library refuses such a start.",
+    "suits": "Use them for low waves of mixed lengths that run both ways, and for troughs, when the equations with every power of the elevation cost too much. The form `:dinvay` came within eight per cent of the full equations on all six test troughs. A hump ``d/5`` high and five depths wide departs from the full equations by [hump_dinvay](@number) per cent over 20 depths, and the same wave as a trough by [trough_dinvay](@number) per cent. For higher humps the improved equations of Serre, Green and Naghdi are several times closer.",
+    "conserves": "The volume and ``\\int q\\,\\mathrm{d}x``. The form `:dinvay` also keeps ``\\int\\eta K^{-1}q\\,\\mathrm{d}x`` and the energy, divided by the density, ``\\int(dqK^{-1}q + g\\eta^2 + \\eta q^2)/2\\,\\mathrm{d}x``. The other two keep ``\\int\\eta q\\,\\mathrm{d}x`` and an energy of their own.",
+    "solutions": "No formula is known. Solitary waves and trains come from Newton’s method.",
+    "source": "The form `:dinvay` was introduced in [Dinvay2018](@cite), p. 253, Eqs. (3.16) and (3.17), and compared there with the other two systems, credited on p. 249 to Hur and Pandey and to Aceves-Sánchez, Minzoni and Panayotaros; a variational derivation of the last system from the water-wave energy appears in [Moldabayev2015](@cite), p. 102, Eqs. (16) and (17).",
+    "use": "Write `p = WhithamBoussinesq(box)` and go on as for [`Boussinesq`](@ref). Surface tension replaces ``g`` by ``g + \\sigma k^2/\\rho``.",
+    "covers": [
+      "WhithamBoussinesq"
+    ]
+  },
+  {
+    "key": "serre",
+    "name": "The equations of Serre, Green and Naghdi",
+    "equation": "\\begin{aligned} \\eta_t + (Hu)_x &= 0 \\\\ q_t + \\left(qu + g\\eta - \\frac{1}{2}u^2 - \\frac{1}{2}H^2u_x^2\\right)_x &= 0 \\\\ Hq &= Hu - \\frac{1}{3}(H^3u_x)_x \\end{aligned}",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "H",
+        "Total depth, ``d+\\eta``",
+        "m"
+      ],
+      [
+        "u",
+        "Horizontal velocity averaged over the depth",
+        "m/s"
+      ],
+      [
+        "q",
+        "Velocity that the solver advances",
+        "m/s"
+      ],
+      [
+        "d",
+        "Depth of the still water",
+        "m"
+      ],
+      [
+        "g",
+        "Acceleration of gravity",
+        "m/s²"
+      ],
+      [
+        "x",
+        "Position along the channel",
+        "m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "Long waves, low or high, that run both ways over a flat bed. Columns of water stay upright, and the model keeps the pressure that raises and lowers the water.",
+    "assumes": "The horizontal velocity is the same from the surface to the bed, which is nearly true when ``(kd)^2`` is small. No power of the height is dropped, yet under a high crest the velocity does vary with depth. The bed is flat and without friction, and the waves do not break.",
+    "suits": "Use them for long waves that are too high for the equations of low waves, that meet each other or that climb a wall. Their small waves are one per cent too slow at ``kd`` = [kd_classical](@number), when they are 5.8 depths long. A solitary wave with ``a = d/2`` runs 0.7 per cent too fast, is 16 per cent too wide and climbs a wall 7 per cent too low. A hump ``d/5`` high and five depths wide departs from the full equations by [hump_serre](@number) per cent over 20 depths, and the same wave as a trough by [trough_serre](@number) per cent.",
+    "conserves": "The volume, the integral of ``q`` and, divided by the density, the momentum ``\\int Hu\\,\\mathrm{d}x`` and the energy ``\\int(Hu^2 + H^3u_x^2/3 + g\\eta^2)/2\\,\\mathrm{d}x``. The finite sums of the solver keep all four.",
+    "solutions": "The solitary wave ``\\eta = a\\,\\mathrm{sech}^2(\\kappa(x - ct))`` with ``\\kappa^2 = 3a/(4d^2(d + a))``, ``c^2 = g(d + a)`` and ``u = c\\eta/(d + \\eta)``, and periodic trains were both found in these equations by [Serre1953a](@cite), pp. 861 to 864. The solitary profile is known by the name of Rayleigh, see [Carter2011](@cite), p. 261, Eq. (9), and the periodic trains in terms of Jacobi’s elliptic function appear in [El2006](@cite), p. 4, Eqs. (9) to (11), and [Carter2011](@cite), pp. 260 to 261.",
+    "source": "These equations were derived for a flat channel in [Serre1953a](@cite), p. 860, Eq. (22), rediscovered in [Su1969](@cite), p. 536, Eqs. (3), (4) and (8), and extended to an uneven bed in [Green1976](@cite), p. 244, Eqs. (4.27) to (4.31).",
+    "use": "Write `p = SerreGreenNaghdi(box)` with a `PeriodicBoxDomain` of finite depth. Start from [`solitary_wave`](@ref), [`cnoidal_wave`](@ref) or [`coefficients`](@ref) and call [`evolve!`](@ref).",
+    "covers": [
+      "SerreGreenNaghdi"
+    ]
+  },
+  {
+    "key": "improved-serre",
+    "name": "The improved equations of Serre, Green and Naghdi",
+    "equation": "\\begin{aligned} \\eta_t + (Hu)_x &= 0 \\\\ q_t + \\left(qu + g\\eta - \\frac{1}{2}u^2 - \\frac{3\\gamma}{2}H^2u_x^2 - \\frac{\\beta g}{2}(H^2H_{xx} + HH_x^2)\\right)_x &= 0 \\\\ Hq &= Hu - \\gamma(H^3u_x)_x \\end{aligned}",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "H",
+        "Total depth, ``d+\\eta``",
+        "m"
+      ],
+      [
+        "u",
+        "Horizontal velocity averaged over the depth",
+        "m/s"
+      ],
+      [
+        "q",
+        "Velocity that the solver advances",
+        "m/s"
+      ],
+      [
+        "β",
+        "Parameter of the dispersion, zero or positive, 2/15 for the best speed of small waves",
+        "1"
+      ],
+      [
+        "γ",
+        "The number ``1/3+\\beta/2``",
+        "1"
+      ],
+      [
+        "d",
+        "Depth of the still water",
+        "m"
+      ],
+      [
+        "g",
+        "Acceleration of gravity",
+        "m/s²"
+      ],
+      [
+        "x",
+        "Position along the channel",
+        "m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "Long waves, low or high, that run both ways over a flat bed and carry shorter ones at nearly the right speed.",
+    "assumes": "The assumptions are those of Serre, Green and Naghdi. The Lagrangian gains a term with the factor ``\\beta`` that matters little in long low waves. For ``\\beta = 2/15`` the speed of small waves agrees with the exact one through the power ``(kd)^4``.",
+    "suits": "Use them first when you are not sure which equation your wave needs. With ``\\beta = 2/15`` they came first or second among all our equations on 13 of 16 test waves. A hump ``d/5`` high and five depths wide departs from the full equations by [hump_improved](@number) per cent over 20 depths, and the same wave as a trough by [trough_improved](@number) per cent. Their small waves are one per cent too fast at ``kd`` = [kd_improved](@number), when they are 2.7 depths long. The solitary wave with ``a = d/2`` is 6 per cent too wide. At a wall it climbs 12 per cent too low, so take ``\\beta = 0`` there.",
+    "conserves": "The volume, the integral of ``q`` and, divided by the density, the momentum ``\\int Hu\\,\\mathrm{d}x`` and the energy ``\\int(Hu^2 + \\gamma H^3u_x^2 + g\\eta^2 + \\beta gH^2H_x^2/2)/2\\,\\mathrm{d}x``. The finite sums of the solver keep all four.",
+    "solutions": "A solitary wave of height ``a`` has ``c^2 = g(d + a)`` and ``u = c\\eta/(d + \\eta)``, like that of the classical equations. Its profile is given by an integral, see [Clamond2015c](@cite), pp. 250 to 251, Eqs. (48) and (50). For ``\\beta = 2/15`` smooth ones exist for ``a < (\\sqrt{6} - 1)d``, far above the highest one of real water, ``0.833d``, see [Williams1981](@cite), p. 140.",
+    "source": "The conservative family was derived in [Clamond2015c](@cite), pp. 249 to 250, Eqs. (29) to (41), where the value ``2/15`` follows from linear dispersion on p. 251, Eqs. (53) and (54); the manual corrects the limiting crest angle printed on p. 252.",
+    "use": "Write `p = SerreGreenNaghdi(box; β=2/15)` and go on as for the classical equations. The call [`frequency`](@ref) returns the frequency of a small wave for any `β`.",
+    "covers": [
+      "β"
+    ]
+  },
+  {
+    "key": "whitham-green-naghdi",
+    "name": "The Whitham–Green–Naghdi equations",
+    "equation": "\\begin{aligned} \\eta_t + (Hu)_x &= 0 \\\\ q_t + \\left(qu + g\\eta - \\frac{1}{2}u^2 - \\frac{1}{2}H^2(Fu_x)^2\\right)_x &= 0 \\\\ Hq &= Hu - \\frac{1}{3}\\left(F(H^3Fu_x)\\right)_x \\\\ F(k)^2 &= \\frac{3}{kd\\tanh kd} - \\frac{3}{(kd)^2} \\end{aligned}",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "H",
+        "Total depth, ``d+\\eta``",
+        "m"
+      ],
+      [
+        "u",
+        "Horizontal velocity averaged over the depth",
+        "m/s"
+      ],
+      [
+        "q",
+        "Velocity that the solver advances",
+        "m/s"
+      ],
+      [
+        "F",
+        "Operator that multiplies the wave of wavenumber ``k`` by a number between zero and one",
+        "1"
+      ],
+      [
+        "k",
+        "Wavenumber",
+        "rad/m"
+      ],
+      [
+        "d",
+        "Depth of the still water",
+        "m"
+      ],
+      [
+        "g",
+        "Acceleration of gravity",
+        "m/s²"
+      ],
+      [
+        "x",
+        "Position along the channel",
+        "m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "Waves of every length that run both ways. In still water each sine wave has the speed of the full equations, and long waves obey those of Serre, Green and Naghdi, whatever their height.",
+    "assumes": "The columns of water stay upright, as in the equations of Serre, Green and Naghdi. The factor ``F`` corrects the short waves, and exactly so only while they are low.",
+    "suits": "Use them for troughs, for low waves of mixed lengths and at a wall. They were the closest to the full equations on five of six test troughs. A hump ``d/5`` high and five depths wide departs from the full equations by [hump_wgn](@number) per cent over 20 depths, and the same wave as a trough by [trough_wgn](@number) per cent. A solitary wave with ``a = d/2`` climbs a wall 6.4 per cent too low, the smallest error of all our equations. One evaluation costs [cost_wgn](@number) times as much as in the equations of Serre, Green and Naghdi.",
+    "conserves": "The volume, the integral of ``q`` and, divided by the density, the momentum ``\\int Hu\\,\\mathrm{d}x`` and the energy ``\\int(Hu^2 + H^3(Fu_x)^2/3 + g\\eta^2)/2\\,\\mathrm{d}x``. The finite sums of the solver keep all four.",
+    "solutions": "No closed formula is known, though the existence of solitary waves was proved in [Duchene2017](@cite), p. 1061; here they come from Newton’s method.",
+    "source": "Dispersion-improving operators of this form were introduced for two layers of water in [Duchene2016](@cite), and the single-layer system with the factor ``F`` is written in [Duchene2017](@cite), p. 1059, Eq. (1.1), and p. 1060.",
+    "use": "Write `p = WhithamGreenNaghdi(box)` and go on as for [`SerreGreenNaghdi`](@ref).",
+    "covers": [
+      "WhithamGreenNaghdi"
+    ]
+  },
+  {
+    "key": "regularised-saint-venant",
+    "name": "The regularised Saint-Venant equations",
+    "equation": "\\begin{aligned} \\eta_t + (Hu)_x &= 0 \\\\ q_t + \\left(qu + g\\eta - \\frac{1}{2}u^2 - \\frac{3\\epsilon}{2}H^2u_x^2 - \\epsilon g(H^2H_{xx} + HH_x^2)\\right)_x &= 0 \\\\ Hq &= Hu - \\epsilon(H^3u_x)_x \\end{aligned}",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "H",
+        "Total depth, ``d+\\eta``",
+        "m"
+      ],
+      [
+        "u",
+        "Horizontal velocity averaged over the depth",
+        "m/s"
+      ],
+      [
+        "q",
+        "Velocity that the solver advances",
+        "m/s"
+      ],
+      [
+        "ε",
+        "Number that sets the width of a front",
+        "1"
+      ],
+      [
+        "d",
+        "Depth of the still water",
+        "m"
+      ],
+      [
+        "g",
+        "Acceleration of gravity",
+        "m/s²"
+      ],
+      [
+        "x",
+        "Position along the channel",
+        "m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "A bore that stays a single front. All small waves travel at ``\\sqrt{gd}``, as in the shallow water equations, so that no train of crests forms behind it.",
+    "assumes": "The pressure is that of the water above, as in the shallow water equations. The terms with ``\\epsilon`` spread a front over a few depths and stand for no property of water.",
+    "suits": "Use them to follow a bore whose crests do not matter. The front has the speed of a bore of the shallow water equations. Its slope grows with time until no grid can follow it, and the last coefficients of the state show when that happens.",
+    "conserves": "The volume and the integral of ``q``. While the wave is smooth, also the momentum ``\\int Hu\\,\\mathrm{d}x`` and the energy ``\\int(Hu^2 + \\epsilon H^3u_x^2 + g\\eta^2 + \\epsilon gH^2H_x^2)/2\\,\\mathrm{d}x``, both divided by the density.",
+    "solutions": "No smooth solitary wave exists, and finite-time derivative blow-up for smooth waves of arbitrarily small energy was proved in [Liu2019](@cite), pp. 4366 to 4367, Theorem 5.2, while weakly singular shock and cusped solitary profiles were analysed in [Pu2018](@cite), pp. 1361 to 1363.",
+    "source": "The non-dispersive conservative regularisation was derived in [Clamond2018](@cite), p. 240, Eqs. (18) to (25).",
+    "use": "Write `p = RegularisedSaintVenant(box; ε=1/2)`, start from `coefficients(p, η, u)` and call [`evolve!`](@ref).",
+    "covers": [
+      "RegularisedSaintVenant",
+      "ε"
+    ]
+  },
+  {
+    "key": "driven-long-waves",
+    "name": "Long waves under a random wind",
+    "equation": "\\begin{aligned} \\mathrm{d}\\hat{\\eta}_k &= \\left(-ik\\hat{Q}_k - \\nu_k\\hat{\\eta}_k\\right)\\mathrm{d}t \\\\ \\mathrm{d}\\hat{q}_k &= \\left(-ik\\hat{E}_k - \\nu_k\\hat{q}_k\\right)\\mathrm{d}t + ks_k\\,\\mathrm{d}W_k \\end{aligned}",
+    "symbols": [
+      [
+        "η̂_k",
+        "Fourier coefficient of the elevation at the wavenumber ``k``",
+        "m"
+      ],
+      [
+        "q̂_k",
+        "Fourier coefficient of ``q``",
+        "m/s"
+      ],
+      [
+        "Q̂_k",
+        "Fourier coefficient of the flux of ``\\eta``",
+        "m²/s"
+      ],
+      [
+        "Ê_k",
+        "Fourier coefficient of the flux of ``q``",
+        "m²/s²"
+      ],
+      [
+        "ν_k",
+        "Rate of damping",
+        "1/s"
+      ],
+      [
+        "s_k",
+        "Strength of the gusts of pressure, divided by the density",
+        "m²/(s√s)"
+      ],
+      [
+        "W_k",
+        "Complex Brownian motion",
+        "√s"
+      ],
+      [
+        "k",
+        "Wavenumber, ``k>0``",
+        "rad/m"
+      ],
+      [
+        "t",
+        "Time",
+        "s"
+      ]
+    ],
+    "describes": "Long waves that a fluctuating pressure on the surface raises and that losses take away. Every equation of the library can be driven in this way. The lines above belong to the equations with every power of the elevation.",
+    "assumes": "The rates ``\\nu_k`` and ``s_k`` are fixed for each ``k > 0``, and none is negative. The gusts on different waves are independent, and the mean square of an increment of ``W_k`` is its duration. In the equations of low waves the pressure stands beside ``g\\eta`` and passes through the same operator. An equation for one direction takes half of the push. The mean level and the mean of ``q`` are left alone. A run with gusts takes steps of a fixed length.",
+    "suits": "Use it for a sea of long waves fed by a random wind, or for the slow decay of a wave. You choose the rates. They do not come from a law of friction or of wind.",
+    "conserves": "The volume and the integral of ``q``. Momentum and energy change.",
+    "solutions": "In the linear equations a wave with ``\\nu_k > 0`` settles to a mean square, averaged over many runs. Without surface tension it is ``\\langle\\lvert\\hat{\\eta}_k\\rvert^2\\rangle = s_k^2\\omega^4/(4\\nu_kG_k^2(\\nu_k^2 + \\omega^2))`` with the frequency ``\\omega`` of [`frequency`](@ref), ``G_k = g(1 + \\beta(kd)^2/2)`` in the equations of Serre, Green and Naghdi, ``G_k = g(1 + \\epsilon(kd)^2)`` in the regularised ones and ``G_k = g`` in all others for both directions. In an equation for one direction it is ``s_k^2\\omega^2/(8\\nu_kg^2)``.",
+    "source": "For the underlying equations without wind see [Serre1953a](@cite), p. 860, and [Clamond2015c](@cite), pp. 249 to 250. The manual derives the linear stationary variances with Itô’s rule, as in [Gardiner2004](@cite), pp. 96 to 98 and 106 to 107.",
+    "use": "Give `damping` and `noise` to any equation as numbers, functions of `k` or lists. With noise give a fixed `step` to [`evolve!`](@ref).",
+    "covers": [
+      "damping",
+      "noise"
+    ]
+  },
+  {
+    "key": "generalized-sgn",
+    "name": "The two-parameter and two-dimensional Serre–Green–Naghdi equations",
+    "equation": "\\begin{aligned} H_t + \\nabla\\cdot(Hu) &= 0, \\quad Hq = Hu - \\gamma_1\\nabla(H^3\\nabla\\cdot u) \\\\ q_t &= -\\nabla B + (\\partial_x q_2 - \\partial_y q_1)(u_2, -u_1) \\\\ B &= u\\cdot q - \\frac{1}{2}\\lvert u\\rvert^2 - \\frac{3\\gamma_1}{2}H^2(\\nabla\\cdot u)^2 + g\\eta + \\frac{\\beta_2 g}{2}\\left(H\\lvert\\nabla\\eta\\rvert^2 - \\nabla\\cdot(H^2\\nabla\\eta)\\right) \\end{aligned}",
+    "symbols": [
+      [
+        "η",
+        "Elevation of the surface above still water",
+        "m"
+      ],
+      [
+        "H",
+        "Total water depth ``d - b + \\eta``",
+        "m"
+      ],
+      [
+        "u",
+        "Depth-averaged horizontal velocity vector",
+        "m/s"
+      ],
+      [
+        "q",
+        "Conjugate horizontal velocity vector",
+        "m/s"
+      ],
+      [
+        "β₁, β₂",
+        "Independent dispersive parameters, with ``\\gamma_1 = 1/3 + \\beta_1/2``",
+        "1"
+      ],
+      [
+        "d",
+        "Still water depth (with optional upward bed displacement ``b``)",
+        "m"
+      ],
+      [
+        "g",
+        "Acceleration of gravity",
+        "m/s²"
+      ]
+    ],
+    "describes": "Fully nonlinear long waves in one or two horizontal dimensions with independent control over inertial and potential dispersive weights, including adaptive spatial tuning and periodic topography.",
+    "assumes": "Irrotational depth-averaged horizontal velocity over a flat or smooth periodic bed without wave breaking.",
+    "suits": "Use `GeneralizedSGN` for two-dimensional fully nonlinear propagation, oblique wave interactions, or exploring the two-parameter plane connecting classical Serre (`β₁ = β₂ = 0`), optimal dispersion (`β₁ = β₂ = 2/15`), and dispersionless regularised Saint-Venant (`β₂ = 2/3 + β₁`).",
+    "conserves": "Volume, circulation, horizontal momentum, and the total dispersive Hamiltonian energy in both one and two dimensions.",
+    "solutions": "Plane and oblique solitary waves for any admissible pair ``(\\beta_1, \\beta_2)``; exact closed-form ``\\mathrm{sech}^2`` solitary waves at ``\\beta_1 = \\beta_2 = 0``.",
+    "source": "The conservative dispersion-improved family was derived in [Clamond2015c](@cite), pp. 249 to 251, and analysed in one and two dimensions in [Clamond2024](@cite), Chapter 4 (where the manual corrects the parameter switch in Eqs. (4.39) to (4.42)).",
+    "use": "Write `p = GeneralizedSGN(box; β1=2/15, β2=2/15)` on a one- or two-dimensional `PeriodicBoxDomain`, or `adaptive_beta(k * d)` (or `adaptive_beta(; phase_speed, depth, gravity)`) for wavelength-targeted dispersion.",
+    "covers": [
+      "GeneralizedSGN"
+    ]
+  },
+  {
+    "key": "whitham-extended",
+    "name": "The extended and bidirectional Whitham hierarchy",
+    "equation": "\\begin{aligned} \\eta_t + \\left(C\\eta + f(\\eta)\\right)_x &= 0,\\quad C(k)^2 = \\left(\\frac{g}{k} + \\frac{\\sigma k}{\\rho}\\right)\\tanh kd \\\\ \\eta_t + d K_1 q_x + K_2(\\eta q)_x &= 0,\\quad q_t + g K_3\\eta_x + K_4(q q_x) = 0 \\end{aligned}",
+    "symbols": [
+      [
+        "η",
+        "Surface elevation above still water",
+        "m"
+      ],
+      [
+        "C",
+        "Full linear phase-speed Fourier multiplier",
+        "m/s"
+      ],
+      [
+        "K₁…K₄",
+        "Nonlocal Fourier dispersion operators selected by variant",
+        "1"
+      ],
+      [
+        "d",
+        "Still water depth",
+        "m"
+      ],
+      [
+        "g",
+        "Acceleration of gravity",
+        "m/s²"
+      ]
+    ],
+    "describes": "Full-dispersion nonlocal models uniting unidirectional cubic, square-root, Fornberg, extended KdV, rotational Ostrovsky, fractional, and two-dimensional Whitham–KP equations with all five bidirectional Whitham systems.",
+    "assumes": "Weak to moderate nonlinearity with exact linear dispersion across all resolved wavenumbers on a periodic one- or two-dimensional flat bed.",
+    "suits": "Use these models for broadband wave packets, superharmonic instability, wave breaking studies, transverse modulation (`WhithamKP`), and comparing Hamiltonian versus non-Hamiltonian bidirectional Whitham formulations (`:dinvay`, `:right_left`, `:aceves_sanchez`, `:hur_pandey`, `:matsuno`).",
+    "conserves": "Volume and quadratic impulse across all forms, plus the nonlocal Hamiltonian energy for conservative variants.",
+    "solutions": "Travelling solitary waves and periodic waves via Newton continuation, plus exact linear Fourier modes for every wavenumber.",
+    "source": "Origins in [Whitham1967a](@cite), [Whitham1974](@cite) (with Eq. (13.131) corrected in the manual), [Fornberg1978](@cite), [Dinvay2018](@cite), [Carter2018](@cite), [Carter2023a](@cite), [Flamarion2025](@cite) and [Flamarion2026](@cite).",
+    "use": "Construct `CubicWhitham`, `SqrtWhitham`, `FornbergWhitham`, `ExtendedKdVWhitham`, `WhithamOstrovsky`, `FractionalKdV`, `WhithamKP`, or `BidirectionalWhitham(box, :dinvay)`.",
+    "covers": [
+      "CubicWhitham",
+      "SqrtWhitham",
+      "FornbergWhitham",
+      "ExtendedKdVWhitham",
+      "WhithamOstrovsky",
+      "FractionalKdV",
+      "WhithamKP",
+      "BidirectionalWhitham"
+    ]
+  },
+  {
+    "key": "community-shallow",
+    "name": "Community integrable, coastal, and high-order periodic models",
+    "equation": "\\begin{aligned} (\\eta_t + c_0\\eta_x + \\alpha_1\\eta\\eta_x + \\alpha_2\\eta^2\\eta_x + \\beta\\eta_{xxx})_x + \\gamma\\eta_{yy} &= 0 \\\\ \\mathcal{H} &= \\frac{1}{2}\\int\\left(g\\eta^2 + \\sum_{m=0}^{N}\\sum_{n=0}^{N} A_{mn}(H)\\nabla\\phi_m\\cdot\\nabla\\phi_n\\right)\\mathrm{d}x \\end{aligned}",
+    "symbols": [
+      [
+        "η",
+        "Surface elevation above still water",
+        "m"
+      ],
+      [
+        "φ_m",
+        "Polynomial vertical-potential modes of the Isobe–Kakinuma hierarchy",
+        "m²/s"
+      ],
+      [
+        "α₁, α₂, β, γ",
+        "Model nonlinearity, dispersion, and transverse or rotational coefficients",
+        "1"
+      ],
+      [
+        "ν",
+        "Kinematic viscosity for viscous potential damping",
+        "m²/s"
+      ]
+    ],
+    "describes": "Standard benchmark equations of the water-wave community: Gardner, Ostrovsky, KP-I and KP-II, Camassa–Holm, two-component Camassa–Holm, Kaup–Boussinesq, Madsen–Sørensen, Wei–Kirby, Svärd–Kalisch, Isobe–Kakinuma (`IK-N`), Madsen–Bingham–Liu, topographically forced KdV, and viscous potential damping.",
+    "assumes": "Periodic one- or two-dimensional channels of constant depth (or localized periodic obstacle for `ForcedKdV`), within each model’s asymptotic or high-order Padé validity window.",
+    "suits": "Use `IsobeKakinuma` for strictly Hamiltonian ``O((kd)^{4N+2})`` dispersion accuracy, `MadsenBinghamLiu` for deep Padé dispersion up to ``kd \\leqslant 10``, `KadomtsevPetviashvili` for two-dimensional lumps and oblique line solitons, `Gardner` for table-top solitons, and `visco_potential_damping` for laminar free-surface and bottom boundary-layer decay.",
+    "conserves": "Volume and model-specific Hamiltonian or energy invariants, verified to high precision for conservative members.",
+    "solutions": "Exact table-top solitons (`Gardner`), two-dimensional KP-I lumps and KP-II line solitons (`KadomtsevPetviashvili`), peakon-type structures (`CamassaHolm`), and exact Padé linear modes.",
+    "source": "Primary references include [Camassa1993](@cite), [Klein2007](@cite), [Madsen1992](@cite), [Wei1995](@cite), [Svard2025a](@cite), [Duchene2021](@cite), [Fuhrman2009](@cite), [Engsig-Karup2007](@cite), [DutykhDias2007](@cite), [Dutykh2008a](@cite) and [Grimshaw2007a](@cite).",
+    "use": "Construct `Gardner`, `Ostrovsky`, `KadomtsevPetviashvili`, `CamassaHolm`, `TwoComponentCamassaHolm`, `KaupBoussinesq`, `MadsenSorensen`, `WeiKirby`, `SvardKalisch`, `IsobeKakinuma`, `MadsenBinghamLiu`, `ForcedKdV`, or `visco_potential_damping`.",
+    "covers": [
+      "Gardner",
+      "Ostrovsky",
+      "KadomtsevPetviashvili",
+      "CamassaHolm",
+      "TwoComponentCamassaHolm",
+      "KaupBoussinesq",
+      "MadsenSorensen",
+      "WeiKirby",
+      "SvardKalisch",
+      "IsobeKakinuma",
+      "MadsenBinghamLiu",
+      "ForcedKdV"
+    ]
+  },
+  {
+    "key": "deep-variational",
+    "name": "Deep-water and arbitrary-depth variational equations",
+    "equation": "\\begin{aligned} \\hat{D}(k) &= \\left(I + \\kappa^{-2} k k^T\\right)^{-1} = I - \\frac{k k^T}{\\kappa^2 + \\lvert k\\rvert^2} \\\\ \\omega^2(k) &= \\frac{g k^2}{\\kappa + k^2/(2\\kappa)},\\quad \\phi(x,z,t) = \\frac{\\cosh(\\kappa(z+d))}{\\cosh(\\kappa H)}\\tilde{\\phi}(x,t) \\end{aligned}",
+    "symbols": [
+      [
+        "κ",
+        "Vertical decay parameter tuned to the carrier wavenumber",
+        "rad/m"
+      ],
+      [
+        "η",
+        "Surface elevation above mean water level",
+        "m"
+      ],
+      [
+        "k",
+        "Horizontal wavenumber vector",
+        "rad/m"
+      ],
+      [
+        "d",
+        "Still water depth (`Inf` for deep water, finite for `cosh` ansatz)",
+        "m"
+      ]
+    ],
+    "describes": "Variational water-wave models extending beyond shallow water into infinitely deep water (`GeneralizedKleinGordon`, `DeepSerreGreenNaghdi`) and arbitrary finite depth (`ArbitraryDepthVariational`), together with canonical multi-symplectic box formulations.",
+    "assumes": "Irrotational potential flow with exponential (`exp(κz)`) or hyperbolic cosine (`cosh(κ(z+d))`) vertical structure tuned around a characteristic wavenumber `κ`.",
+    "suits": "Use `GeneralizedKleinGordon` and `DeepSerreGreenNaghdi` on `PeriodicBoxDomain(..., depth=Inf)` for deep-water waves where shallow-water models fail, `ArbitraryDepthVariational` across intermediate and deep water, and `multisymplectic_problem` to integrate canonical variational models with `WaveTimeSteppers.PreissmannBox`.",
+    "conserves": "Volume, horizontal momentum, and total variational Hamiltonian energy, plus discrete local multi-symplectic conservation when integrated with `PreissmannBox`.",
+    "solutions": "Exact linear dispersion matching full gravity waves at the carrier wavenumber `k = κ` and accurate across a broad neighbouring band.",
+    "source": "Derived in [Clamond2009](@cite), [Dutykh2015](@cite), [Chhay2016](@cite), [Dutykh2017](@cite) and [Clamond2024](@cite), Chapter 6 (where the manual corrects the printed minus sign inside the Fourier inverse operator ``\\hat{D}``).",
+    "use": "Write `GeneralizedKleinGordon(box; κ)`, `DeepSerreGreenNaghdi(box; κ)`, `ArbitraryDepthVariational(box; κ)`, or `multisymplectic_problem(p)`.",
+    "covers": [
+      "GeneralizedKleinGordon",
+      "DeepSerreGreenNaghdi",
+      "ArbitraryDepthVariational"
+    ]
+  },
+  {
+    "key": "saint-venant-msv",
+    "name": "Classical and modified Saint-Venant equations over steep beds",
+    "equation": "\\begin{aligned} h_t + \\nabla\\cdot(h\\bar{u}) &= 0 \\\\ U_t + \\nabla\\left(g(h - d) + \\frac{\\lvert U\\rvert^2 - 2 d_t U\\cdot\\nabla d - d_t^2}{2(1 + \\lvert\\nabla d\\rvert^2)}\\right) &= 0,\\quad \\bar{u} = \\frac{U - d_t\\nabla d}{1 + \\lvert\\nabla d\\rvert^2} \\end{aligned}",
+    "symbols": [
+      [
+        "h",
+        "Total water depth ``\\eta + d(x, t)``",
+        "m"
+      ],
+      [
+        "d",
+        "Still bathymetry depth, stationary or moving",
+        "m"
+      ],
+      [
+        "ū",
+        "Depth-averaged horizontal velocity",
+        "m/s"
+      ],
+      [
+        "U",
+        "Potential velocity ``\\bar{u} - v_b\\nabla d``",
+        "m/s"
+      ]
+    ],
+    "describes": "Hydrostatic shallow-water equations (`SaintVenant`) and their steep-bathymetry variational generalisation (`ModifiedShallowWater`), retaining vertical bed-following kinetic energy and exact moving-bottom coupling.",
+    "assumes": "Long waves without frequency dispersion; `ModifiedShallowWater` remains valid over steep and moving seabeds where classical Saint-Venant ignores `|∇d|²`.",
+    "suits": "Use `SaintVenant` for hydrostatic benchmarks, dam breaks, and run-up, and `ModifiedShallowWater` with `msv_steady_flow` whenever seabed slopes `|∇d|` are order one or the bottom moves dynamically.",
+    "conserves": "Mass, exact lake-at-rest equilibria, and total Hamiltonian energy for stationary beds.",
+    "solutions": "Exact lake-at-rest states, Ritter and Stoker dam breaks, Thacker parabolic oscillations, and exact subcritical and supercritical steady flows over bumps (`msv_steady_flow`, correcting the omitted ``d(x)/d_0`` term in [Dutykh2013](@cite), Eq. (2.24), and [Clamond2024](@cite), Eq. (4.87)).",
+    "source": "Classical shallow-water theory in [SV1871](@cite); steep-bed modified shallow-water equations in [Dutykh2013](@cite), pp. 9769 to 9773, and [Clamond2024](@cite), Chapter 4.",
+    "use": "Write `SaintVenant(dom; bathymetry=...)`, `ModifiedShallowWater(dom; bathymetry=...)`, or `msv_steady_flow(p, q0, H0)`.",
+    "covers": [
+      "SaintVenant",
+      "ModifiedShallowWater"
+    ]
+  },
+  {
+    "key": "fnwd-boussinesq",
+    "name": "Fully nonlinear variable-bed base and modified Boussinesq models",
+    "equation": "\\begin{aligned} H_t + \\nabla\\cdot(H\\bar{u}) &= 0 \\\\ U(H,\\bar{u},d) &= H\\bar{u} - \\frac{1}{3}\\nabla(H^3\\nabla\\cdot\\bar{u}) + B(H,\\bar{u},\\nabla d,\\Delta d) \\end{aligned}",
+    "symbols": [
+      [
+        "H",
+        "Total water depth ``\\eta + d(x, t)``",
+        "m"
+      ],
+      [
+        "ū",
+        "Depth-averaged horizontal velocity",
+        "m/s"
+      ],
+      [
+        "B",
+        "Bathymetry slope and curvature dispersive coupling",
+        "m²/s"
+      ],
+      [
+        "d",
+        "Uneven or moving bathymetry",
+        "m"
+      ]
+    ],
+    "describes": "Fully nonlinear weakly dispersive base model (`FNWDBaseModel`) over uneven and moving seabeds, with full subsurface velocity reconstruction, non-hydrostatic pressure recovery, explicit elliptic well-posedness monitoring, consistent variable-bed Boussinesq models (`ModifiedBoussinesq`), and equidistributed adaptive moving grids (`AdaptiveMovingGrid`).",
+    "assumes": "Weakly dispersive flow over smooth uneven or moving bathymetry where the scalar elliptic well-posedness condition holds everywhere.",
+    "suits": "Use `FNWDBaseModel` for shoaling over steep submerged bars, tsunami generation by moving beds, subsurface kinematics (`subsurface_velocity`, `nonhydrostatic_pressure`), and checking bathymetry stability with `well_posedness_monitor`.",
+    "conserves": "Mass and total energy over stationary uneven beds, preserving exact lake-at-rest equilibria.",
+    "solutions": "Exact lake-at-rest states, flat-bed Serre solitary waves, and exact analytical solitary waves of `ModifiedBoussinesq` (`:pelinovsky_zheleznyak`, valid up to ``a/d \\leqslant 9/16``).",
+    "source": "Derived and analysed in [Khakimzyanov2019](@cite), Chapters 1 to 2 (Eqs. (1.54) and (2.16) for subsurface velocity and the elliptic well-posedness monitor).",
+    "use": "Write `FNWDBaseModel(dom; bathymetry=...)`, `ModifiedBoussinesq(dom; variant=:consistent_peregrine)`, `well_posedness_monitor(p, w)`, `nonhydrostatic_pressure(p, w)`, or `AdaptiveMovingGrid` with `adapt_grid!`.",
+    "covers": [
+      "FNWDBaseModel",
+      "ModifiedBoussinesq"
+    ]
+  },
+  {
+    "key": "hyperbolic-sgn",
+    "name": "Hyperbolic relaxation Serre–Green–Naghdi equations",
+    "equation": "\\begin{aligned} h_t + (hu)_x &= 0,\\quad (hu)_t + \\left(hu^2 + \\frac{1}{2}gh^2 + p_1\\right)_x = g h d_x \\\\ (h\\eta_r)_t + (h\\eta_r u)_x &= h w_r,\\quad (h w_r)_t + (h w_r u)_x = \\frac{3\\lambda}{h}(h - \\eta_r) \\end{aligned}",
+    "symbols": [
+      [
+        "h",
+        "Total water depth",
+        "m"
+      ],
+      [
+        "u",
+        "Depth-averaged horizontal velocity",
+        "m/s"
+      ],
+      [
+        "η_r, w_r",
+        "Relaxed depth and vertical velocity auxiliary fields",
+        "m, m/s"
+      ],
+      [
+        "λ",
+        "Stiff relaxation parameter controlling convergence to elliptic SGN",
+        "m²/s²"
+      ]
+    ],
+    "describes": "First-order hyperbolic relaxation approximation of the Serre–Green–Naghdi system that replaces the global elliptic inversion at every time step by local hyperbolic fluxes and a stiff algebraic relaxation source.",
+    "assumes": "Large relaxation parameter ``\\lambda`` so that ``\\eta_r \\to h`` and the dispersion relation approaches classical Serre–Green–Naghdi; note that the material characteristic speed ``u`` has multiplicity two.",
+    "suits": "Use `HyperbolicSGN` when explicit local finite-volume or shock-capturing solvers are desired without solving a global elliptic system on every stage, verifying convergence to elliptic SGN as ``\\lambda`` increases.",
+    "conserves": "Mass, momentum over flat beds, and the augmented relaxation energy as ``\\lambda \\to \\infty``.",
+    "solutions": "Converges to classical Serre–Green–Naghdi solitary waves and undular bores at rate ``1/\\lambda``.",
+    "source": "Relaxation formulation introduced in [Favrie2017](@cite), pp. 8 to 9, and extended to non-hydrostatic hyperbolic Boussinesq projections in [Escalante2019a](@cite), Eq. (4).",
+    "use": "Write `HyperbolicSGN(dom; λ=50.0, bathymetry=...)` or select `model=:sgn, dispersive_path=:relaxation` in `FiniteVolumeSolver`.",
+    "covers": [
+      "HyperbolicSGN"
+    ]
+  },
+  {
+    "key": "multilayer-m4",
+    "name": "Multilayer non-hydrostatic, pressurised-lid, and breaking models",
+    "equation": "\\begin{aligned} (h_j)_t + \\nabla\\cdot(h_j u_j) &= 0,\\quad j = 1,\\ldots,N \\\\ (h_j u_j)_t + \\nabla\\cdot(h_j u_j u_j^T) + g h_j\\nabla\\eta + \\nabla(h_j\\phi_j) &= F_j \\end{aligned}",
+    "symbols": [
+      [
+        "h_j, u_j",
+        "Thickness and horizontal velocity of vertical layer `j`",
+        "m, m/s"
+      ],
+      [
+        "φ_j",
+        "Non-hydrostatic Keller-box pressure in layer `j`",
+        "m²/s²"
+      ],
+      [
+        "N",
+        "Number of vertical layers",
+        "1"
+      ],
+      [
+        "F_j",
+        "Surf-zone roller or eddy-viscosity breaking dissipation",
+        "m²/s²"
+      ]
+    ],
+    "describes": "Arbitrary-layer non-hydrostatic vertical discretization (`MultilayerNonhydrostatic`, converging rapidly to full Euler dispersion as ``N`` grows), rigid floating-body pressurised lids (`PressurizedLid`), and surf-zone wave-breaking onset and dissipation closures (`RollerBreaking`, `EddyViscosityBreaking`, `breaking_onset`).",
+    "assumes": "Layered hydrostatic plus Keller-box non-hydrostatic pressure without overturning, with empirical onset thresholds (such as surface slope or Froude number) triggering breaking dissipation.",
+    "suits": "Use `MultilayerNonhydrostatic` when vertical velocity shear and deep-water dispersion (``k d \\geqslant 5``) matter simultaneously, `PressurizedLid` for floating breakwaters or ice plates, and `RollerBreaking` or `EddyViscosityBreaking` for surf-zone wave run-up and dissipation.",
+    "conserves": "Layer and total water mass, and total mechanical energy when breaking dissipation is inactive.",
+    "solutions": "Exact linear layered dispersion relation approaching ``\\omega^2 = g k \\tanh(k d)`` quadratically with ``N``.",
+    "source": "Multilayer Keller-box scheme in [Popinet2020](@cite), pp. 4 to 18; pressurised floating-lid closure in [Bosi2019](@cite), pp. 6 to 11; breaking closures in [Kennedy2000](@cite), [Kazolea2018a](@cite) and [Kazolea2024](@cite).",
+    "use": "Write `MultilayerNonhydrostatic(dom; layers=4)`, `PressurizedLid(...)`, `RollerBreaking()`, `EddyViscosityBreaking()`, or `breaking_onset(bm, η, H, u, dx, g)`.",
+    "covers": [
+      "MultilayerNonhydrostatic",
+      "PressurizedLid",
+      "RollerBreaking",
+      "EddyViscosityBreaking"
+    ]
+  }
+]

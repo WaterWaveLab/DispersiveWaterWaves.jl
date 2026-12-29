@@ -1,0 +1,18 @@
+# Dr. Denys Dutykh (WaterWaveLab, https://waterwavelab.org)
+equation,calls,time of a call over that of the first equation
+"KdV",1070,1.0
+"KdV, full",950,3.86
+"BBM",572,1.01
+"Kawahara",8948,0.99
+"Whitham",1340,0.99
+"Whitham, full",1136,3.91
+"Peregrine",1010,1.73
+"BBM–BBM",902,1.75
+"Bona–Smith",896,1.75
+"Nwogu",998,1.77
+"Beji–Nadaoka",1070,1.75
+"Dinvay",788,1.75
+"Hur–Pandey",1094,1.77
+"Serre, β = 0",812,49.39
+"Serre, β = 2/15",992,51.05
+"Whitham–Green–Naghdi",848,84.43

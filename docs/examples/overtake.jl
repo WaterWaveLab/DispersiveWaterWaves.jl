@@ -1,0 +1,11 @@
+# Dr. Denys Dutykh (WaterWaveLab, https://waterwavelab.org)
+using DispersiveWaterWaves, WaterWaveBase
+p = SerreGreenNaghdi(PeriodicBoxDomain(200.0, 801; depth=1))
+fast, _ = solitary_wave(p, 0.5; center=60)
+slow, _ = solitary_wave(p, 0.1; center=80)
+η = surface_elevation(p, fast) + surface_elevation(p, slow)
+u = velocity(p, fast) + velocity(p, slow)
+w = coefficients(p, η, u)
+run = evolve!(w, p, 200.0; saveat=0:100:200)
+println([round(maximum(surface_elevation(p, s)); digits=3)
+         for s in run.samples])

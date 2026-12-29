@@ -1,0 +1,30 @@
+<!-- Dr. Denys Dutykh (WaterWaveLab, https://waterwavelab.org) -->
+
+# DispersiveWaterWaves.jl
+
+> Solve nonlinear dispersive, shallow-water, deep-water, arbitrary-depth, variable-bathymetry, multilayer, and surf-zone water-wave equations in one and two horizontal dimensions across six spatial discretisations, with unified Bloch-wave dispersion analysis and open-boundary forcing.
+
+Use Julia 1.10 or later with `DispersiveWaterWaves`, `WaterWaveBase`, and `WaveTimeSteppers` in the active environment. Periodic models take a one- or two-dimensional `PeriodicBoxDomain` (with `depth=Inf` for deep-water `GeneralizedKleinGordon` and `DeepSerreGreenNaghdi`); bounded and bathymetric solvers take `BoundedBasinDomain`, `CoastalGridDomain`, or an explicit discretisation grid (`ChebyshevUltraspherical`, `CompactFD`, `SBPSATFD`, `FiniteVolume`, `ContinuousGalerkin`, `DiscontinuousGalerkin`). With `gravity=9.81` lengths are metres and times seconds.
+
+```julia
+using DispersiveWaterWaves, WaterWaveBase
+box = PeriodicBoxDomain(60.0, 257; depth=1, gravity=9.81)
+p = SerreGreenNaghdi(box)
+w, speed = solitary_wave(p, 0.5; center=20)
+evolve!(w, p, 20 / speed)
+there, _ = solitary_wave(p, 0.5; center=40)
+miss = maximum(abs, surface_elevation(p, w) - surface_elevation(p, there))
+@assert miss < 1e-5
+```
+
+For flat periodic channels choose `SerreGreenNaghdi(box; β=2/15)` by default, `WhithamGreenNaghdi(box)` for short troughs and broadband low waves, `Boussinesq(box, :nwogu)` for fast low-wave runs, `GeneralizedSGN` for 2D or two-parameter dispersion, `IsobeKakinuma` or `MadsenBinghamLiu` for high-order periodic dispersion, `DeepSerreGreenNaghdi` or `ArbitraryDepthVariational` for deep and arbitrary water, and `ModifiedShallowWater`, `FNWDBaseModel`, `HyperbolicSGN`, or `MultilayerNonhydrostatic` for steep uneven beds and multilayer shear. Choose `FiniteVolume` (`FiniteVolumeSolver`) for exact lake-at-rest over steps and wet–dry shorelines, `ChebyshevUltraspherical` or `SBPSATFD` for smooth walled basins, and `ContinuousGalerkin` or `DiscontinuousGalerkin` for high-order non-periodic dispersive flows. Use `bloch_dispersion` and `compare_bloch_dispersion` to compare discrete phase speed and damping across all six spatial backends.
+
+On periodic one-dimensional Fourier models, the state is `(; η, q)` (two-way) or `(; η)` (one-way) in half-spectrum Fourier coefficients with real zeroth mode; two-dimensional two-way Fourier models include `qperp` (`(; η, q, qperp)`), deep-water variational models store a surface potential in `q`, and variable-bed column models store physical-space nodal tuples (such as `(; η, q)` or `(; η, q, r)`). Construct states with `coefficients(p, elevation, velocity)` (or `fv_state` for finite volumes) and never add two states directly. Call `evolve!` in place, inspect `surface_elevation`, `velocity`, `conserved_quantities`, `subsurface_velocity`, `nonhydrostatic_pressure`, and `well_posedness_monitor`, and treat `RegimeValidityError` as a signal to change models.
+
+## Documentation
+
+- [Examples and results](README.md)
+- [Tests and rules for changes](AGENTS.md)
+- [Waves with a known answer](VALIDATION.md)
+- [Steps from a question to a checked answer](docs/agent/SKILL.md)
+- [Public functions](src/DispersiveWaterWaves.jl)

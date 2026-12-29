@@ -1,0 +1,9 @@
+# Dr. Denys Dutykh (WaterWaveLab, https://waterwavelab.org)
+height,conformal Euler climb,change on doubling the grid,change on tightening the time tolerance
+0.1,0.205552801,2.865e-09,3.535e-12
+0.2,0.424126526,2.985e-10,4.229e-11
+0.3,0.660213260,1.251e-08,4.095e-11
+0.4,0.923722365,6.626e-07,2.640e-11
+0.45,1.072130690,4.989e-07,3.089e-11
+0.5,1.2383935,1.988e-05,7.400e-11
+0.525,1.330989105,3.840e-05,1.200e-11

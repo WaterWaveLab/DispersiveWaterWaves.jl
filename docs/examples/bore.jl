@@ -1,0 +1,10 @@
+# Dr. Denys Dutykh (WaterWaveLab, https://waterwavelab.org)
+using DispersiveWaterWaves, WaterWaveBase
+p = SerreGreenNaghdi(PeriodicBoxDomain(300.0, 1025; depth=1))
+front(x) = 0.1 * (tanh((x - 50) / 10) - tanh(x - 125))
+current(x) = 2 * (sqrt(1 + front(x)) - 1)
+w = coefficients(p, front, current)
+run = evolve!(w, p, 100.0; saveat=(25, 50, 100))
+x = range(0, 300; length=10_001)
+crest(s) = round(maximum(surface_elevation(p, s, x)); digits=4)
+println(crest.(run.samples))
