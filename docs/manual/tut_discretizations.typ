@@ -6,7 +6,7 @@ A crest passes the gauge at $x=15$ on its way to the wall at $x=20$. After refle
 
 Use the reference depth as the unit of length. The unit of time is the time a long wave takes to cross that depth. Gravity and the reference depth then both equal one. Run the five parts in order in one Julia session.
 
-*Bet on four cells per wavelength.* Allow one per cent error in crest speed. A wave of wavenumber $k$ advances in phase by $θ=k Δ x$ across each cell. The number of cells per wavelength is $2π\/θ$. Which methods can you trust at four cells?
+*Bet on four cells per wavelength.* Allow one per cent error in crest speed. Over a journey of 100 cells, a one per cent speed error puts a crest one cell out of place. A wave of wavenumber $k$ advances in phase by $θ=k Δ x$ across each cell. The number of cells per wavelength is $2π\/θ$. Which methods can you trust at four cells?
 
 Linearising the equations of #cite(<Serre1953a>,supplement:[Eq. (22)]) about a unit depth at rest gives $η_t+u_x=0$ and $u_t+η_x-u_(x x t)\/3=0$. Substituting a plane wave gives $ω^2 (1+k^2\/3)=k^2$. The code holds $d\/Δ x=1$ and compares the numerical phase speed $c_h$ with $c=ω\/k$ before time stepping.
 
@@ -28,9 +28,15 @@ The stepper uses the formula of #cite(<Dormand1980>,supplement:[Table 2]) in the
 
 #block(breakable:false)[#example("tut_discretizations-2")]
 
+#drawing("wall_or_ring", placement:none, width:98%, caption:[At time nine the reflected BBM pulse has its highest sample near 17. Joining the ends puts the crest of the linear comparison near 3. Both profiles use the same sampling points.]) <fig-wall_or_ring>
+
 Doubling the reference size from 32 to 64 changes the condition number from 7.17 to 7.23. The $O(1)$ bound for a fixed invertible problem depends on depth, length and end conditions. These two numbers belong to the reference interval.
 
 At time 9 the highest elevation occurs at the node 17.07 and the velocity there is negative. The wave is coming back. The periodic comparison puts the crest at 2.74, still travelling right. The separate SBP run keeps the relative energy drift below $4 × 10^(-15)$ in ten relaxed steps. Energy alone cannot tell which gauge saw the crest.
+
+Keep the pulse and both walls. Now solve the classical Serre equations on six grids. The Fourier run uses 97 points on the doubled interval. The Chebyshev ultraspherical method and compact finite differences (FD) each use 49 points. Finite volumes (FV) use 48 cells and each Galerkin method uses 16 cubic elements. All six use the three stages of #cite(<Shu1988a>) with a maximum step of 0.025.
+
+#animation("six_grids", placement:none, width:98%, caption:[The peak readings range from 1.79 to 1.91 times the initial pulse height. The grey lines mark zero for each row and lie 2.7 pulse heights apart. Steps show cell averages and symbols mark selected samples. (Animated on the online tutorial page.)]) <fig-six_grids>
 
 *Try to move a still lake.* With the bed at $-d$, the wet surface has $η=0$ and the whole lake has $H=max(d,0)$. The depth drops from one to one half at the step. Twenty cells on the island are dry. In the wet cell just upstream, take centred differences of the pressure $H^2\/2$ and the bed separately. With $Δ t\/Δ x=0.2$, the velocity increment is
 $ Δ u = 0.2/H_j (H_j (d_(j+1)-d_(j-1))/2 - (H_(j+1)^2-H_(j-1)^2)/4). $

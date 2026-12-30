@@ -15,11 +15,13 @@ Yet laboratory measurements by Favre, reported in [Peregrine1966](@cite), p. 321
 
 [tut_front-1](@example)
 
-Write down your bet before running the next part: after 20 s, does the highest water stay near 0.40 m below the bank, or does it pass 0.55 m?
+Predict the highest water level after 20 s. Will it stay near 0.40 m above still water or pass the bank at 0.55 m?
 
 ## Follow the front without dispersion
 
 Start a smooth step at `x = 200 m` inside a 400 m periodic channel, with a gentle rear transition at `80 m` and the simple-wave current `2(√(gH) − √(gd))`, see [a front breaks up](bore.md). Run [`RegularisedSaintVenant`](@ref) for 20 s on 513 points (`0.78 m` apart), where every small wave travels at `√(gd)` with zero dispersion, see [Clamond2018](@cite), p. 240, Eqs. (18) to (25). Evaluate [`surface_elevation`](@ref) on 8001 places to read the peak, the steepest slope, and the half-height position of the front.
+
+[The initial plateau rises 40 cm above still water between a gentle slope at 80 m and a steep front at 200 m. The current carries the front to the right. The dashed line marks the bank.](@drawing:canal_inflow)
 
 [tut_front-2](@example)
 
@@ -31,9 +33,11 @@ Keep the exact same starting front, channel, grid and duration, and switch the o
 
 [tut_front-3](@example)
 
+[The leading Serre–Green–Naghdi crest (SGN) rises above the bank while the regularised Saint-Venant front (RSV) stays below it. Both runs use 513 points. The bank is a reference level and neither run models overflow.](@animation:bore_crests)
+
 Now the front breaks into a train of crests. By 20 s the leading crest already reaches 0.64 m, nine centimetres above the 0.55 m bank, and it is still rising towards the 0.80 m limit. Why did the two equations disagree by 24 cm on the same front? Because a modest bore below 0.28 depths sheds excess energy into dispersive waves rather than turbulent dissipation. Having no dispersion, `RegularisedSaintVenant` leaves the water in one flat step; it tracks the mean depth behind the front and the speed of the bore, never the highest water of an undular bore.
 
-[On the left, the surface at 20 s: Serre–Green–Naghdi breaks into crests that top the 0.55 m bank while Regularised Saint-Venant stays near 0.40 m and smears on the wider grid. On the right, the steepest front slope stays fixed in Serre–Green–Naghdi yet grows without bound as the spacing shrinks in Regularised Saint-Venant.](@drawing:tut_front)
+[The leading Serre–Green–Naghdi crest exceeds the bank at 20 s. Read the right panel from right to left as the grid gets finer. The maximum front slope stays near 0.103 in Serre–Green–Naghdi and increases from 0.17 to 0.34 in regularised Saint-Venant.](@drawing:tut_front)
 
 ## Widen and narrow the spacing
 

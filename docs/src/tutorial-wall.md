@@ -13,6 +13,8 @@ Very low waves pass through one another unchanged. A wall acts like the mirror i
 
 [tut_wall-1](@example)
 
+[The wave starts 80 m from the wall. The drawing shows the physical half of the 320 m periodic box with the vertical scale enlarged. The other half holds the reflected image.](@drawing:harbour_section)
+
 By this rule 45 cm of the wall stay dry. But a wave of 40 per cent of the depth is not very low. Write down how high you expect the water, and go on.
 
 ## Compute the climb
@@ -21,7 +23,11 @@ By this rule 45 cm of the wall stay dry. But a wave of 40 per cent of the depth 
 
 [tut_wall-2](@example)
 
+[The Serre wave climbs the wall, reaches its highest level at 11.06 s and returns to the left. The dashed line gives the height to test for overtopping.](@animation:wall_return)
+
 The water climbs 38 cm higher than the bet and stays 7 cm below the top. Would you stop here?
+
+[The wall gauge in the Serre calculation gives 1601 readings. Even the highest reading falls 6.7 cm short of the wall top. Can the choice of equation change the answer?](@drawing:wall_gauge)
 
 ## Ask for a second opinion
 
@@ -33,7 +39,7 @@ All five say that the wall holds. It does not. In the full equations of an ideal
 
 What was the mistake? We took agreement for a proof. All five equations drop terms of the same order, and at a wall all of them lose height. The answers lie 18 cm apart, and the truth lies outside. The check was silent because it judges speeds and not climbs.
 
-[Climb at the wall over twice the height of the wave. The band holds the answers of the five equations. Our wave has the height 0.4, and the water passes the top of the wall.](@drawing:tut_wall)
+[The band shows the climb predicted by five models divided by twice the incident height. The diamonds give full Euler calculations. At a height of 0.4 depths the Euler climb exceeds the wall top.](@drawing:tut_wall)
 
 ## Find the missing part
 

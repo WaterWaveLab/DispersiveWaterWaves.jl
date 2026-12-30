@@ -13,6 +13,8 @@ In the classical equations of [Serre1953a](@cite), pp. 861 to 864, a solitary wa
 
 [tut_digits-1](@example)
 
+[Both crests rise above still water. The depth-averaged velocity points right under the taller crest at 35 m and left under the smaller one at 85 m.](@drawing:opposing_crests)
+
 Each meeting holds both crests back a little and leaves small waves behind them, see [Su1980](@cite), p. 509. No formula gives the surface after five meetings.
 
 ## Check the energy
@@ -20,6 +22,8 @@ Each meeting holds both crests back a little and leaves small waves behind them,
 Put 257 points along the channel, one every 47 cm. [`solitary_wave`](@ref) makes the two waves, [`reverse_flow!`](@ref) turns the second one round, and [`coefficients`](@ref) takes the sum of both. The option `rtol` of [`evolve!`](@ref) says how careful the steps in time are. Begin with a loose `1e-3`.
 
 [tut_digits-2](@example)
+
+[Follow each ridge upwards in time, continuing at the opposite edge of the channel. The ridges cross five times. This separate run uses the improved Serre equations with 513 points and a relative tolerance of one part in a million.](@drawing:five_meetings)
 
 The exact motion keeps the energy, see [integrals](@manual). The run changes it by 0.008 per cent, and you allow 0.03 per cent of the height. Would you stop here?
 
@@ -29,7 +33,7 @@ Without friction and gusts the equations run backwards as well as forwards. Turn
 
 [tut_digits-3](@example)
 
-The loose run misses the start by twice what you allow. Its surface after one minute was indeed [digits_loose](@number) mm off. The energy is one number for the whole channel, and it hardly feels a crest in a slightly wrong place. With `rtol=1e-6`, which is also the default, the way back is right to a tenth of a micrometre. Would you stop now?
+The loose run misses the start by twice what you allow. Its surface after one minute was indeed [digits_loose](@number) mm off, measured against the same 257 points with `rtol=1e-11`. The energy is one number for the whole channel, and it hardly feels a crest in a slightly wrong place. With `rtol=1e-6`, which is also the default, the way back is right to a tenth of a micrometre. Would you stop now?
 
 ## Save some points
 
@@ -46,6 +50,8 @@ The check is content, and the surface is wrong by 11 mm. How can that be? So few
 So change the points as well, and double them until the surface stays.
 
 [tut_digits-5](@example)
+
+[The upper profile follows the fifth meeting on 513 points. The lower curves show maximum differences from this run on a logarithmic scale. Each profile is evaluated at the same 257 positions. Only the 257-point grid finishes below the dotted line marking 0.3 mm.](@animation:grid_return)
 
 The first two doublings move the surface by more than you allow. The third moves it eighty times less, so 257 points are enough. The shortest waves tell the same story from a single run. They compare the last five coefficients of the elevation with the largest one. For a smooth periodic wave, Fourier coefficients decay faster than any power of the wavenumber ([Shen2011](@cite), pp. 34 to 36, Theorems 2.1 to 2.3; see [tutorial-digits](@manual) for the geometric decay theorem). On 65 points a share of 0.005 was the warning.
 

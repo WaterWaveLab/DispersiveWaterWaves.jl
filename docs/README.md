@@ -35,6 +35,10 @@ The parts are `wall`, `shapes`, `limits`, `overtaking`, `meeting`, `profiles`, `
 
 The tables `full_solitary.csv`, `full_profiles.csv`, `full_trains.csv` and `full_humps.csv` come from independent programs for the full equations. A second program, written apart, repeats the last one within 4 × 10⁻⁸ depths. The table `published_wall.csv` repeats the values of two papers, named in its first line.
 
+## Reproduce the tutorial figures
+
+Run `make measure PARTS="wall overtaking"` once and then `make figures`. The [trajectory program](plots/trajectories.jl) uses the initial data and checks from the [worked examples](examples/). The [flume calculation](plots/grids.jl) uses the same pulse with six spatial discretisations. These programs write intermediate tables in `docs/data/frames/`. The [plotting program](plots/tutorials.py) reads the same saved states for the animations and their printed frames. It needs Python 3.11 or later and Pillow in addition to NumPy and Matplotlib and uses gifsicle for compression when available.
+
 ## Run the tutorials
 
 The command `make tutorials` runs each `docs/examples/tut_*.jl` alone. Lines of `##` separate the parts that stand on the page and in the book.

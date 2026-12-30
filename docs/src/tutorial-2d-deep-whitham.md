@@ -23,7 +23,11 @@ The Fourier inverse after equation (4.7) in [Dutykh2017](@cite) and on page 103 
 
 For a long wave with weak transverse variation choose `KadomtsevPetviashvili`. Tilt the line wave of [Klein2007](@cite), equation (2.6) in the preprint, to `tan θ = 1/4` in KP-II. A box of 64 by 256 m makes `x + y/4` advance by one period across either side. For a height `a = 1/8 m` predict the speed normal to the crest as `√(gd) cos θ (1 + a/(2d) + tan²θ/2) = 35/(8√17) m/s`.
 
+[Read the initial crest from left to right across the full periodic box. For every 4 m of transverse distance the crest lies 1 m farther back along the tank. Opposite edges join.](@drawing:crest_angle)
+
 [tut_2d_deep_whitham-2](@example)
+
+[Extending the KP-II run to 24 s shows the crest crossing a 64 m square. At the middle of each panel, where y = 192 m, the crest advances from x = 16 m to 42.25 m. The shorter distance along the normal is 25.47 m.](@animation:oblique_travel)
 
 The phase of the first oblique Fourier mode gives 1.06109336 m of normal travel in one second. The largest difference from the translated profile is `2.33 × 10⁻⁹ m`. Volume is unchanged and relative energy drift stays below 32 machine epsilons. Conservation alone would miss a phase error. See [community-models](@manual).
 

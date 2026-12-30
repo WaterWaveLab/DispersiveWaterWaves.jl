@@ -13,6 +13,10 @@ Two dimensionless numbers govern a long wave of height `a` and length `λ` over 
 
 [tut_equation-1](@example)
 
+Compare the small-wave speeds in the Benjamin–Bona–Mahony equation (BBM) of [Benjamin1972a](@cite), Eq. (1.2), the Serre–Green–Naghdi equations (SGN) of [Serre1953a](@cite) and the improved equations of [Clamond2015c](@cite).
+
+[The Whitham curve gives the exact linear phase speed in both panels. Only the Korteweg–de Vries curve (KdV) changes sign. The right panel expands the vertical scale to show how the correction changes the Serre speed.](@drawing:trough_speeds)
+
 In the equation of Korteweg and de Vries, a small wave of wavenumber `k` travels at `c₀(1 − (kd)²/6)`, see [equations](equations.md). At `kd = 4.4` that formula gives `−2.29 c₀`: short components run backwards at more than twice the long-wave speed. Write down your guess before running the next part: will the small amplitude save the computation, or will the backward components spoil it?
 
 ## Meet the guardrail
@@ -33,11 +37,15 @@ Silencing the check produces a spurious train of waves 3.4 cm high running backw
 
 [A short trough on the left and a high hump on the right beside the matching right-going full-Euler equations. On the trough Korteweg–de Vries sends a spurious train backwards while Whitham–Green–Naghdi follows the water; on the high hump Whitham rises into a breaking spike while Serre with β = 2/15 stays on the water.](@drawing:tut_equation)
 
+The [profile table](@data:tut_equation) gives the plotted elevations divided by the still depth. The third column holds the full Euler profiles. The last column gives Whitham–Green–Naghdi for the trough and improved Serre for the hump.
+
 ## Move up the ladder
 
 Keep the default `regime_check=:strict` with no override, and pass four stronger equations to `solve_trough`: [`Whitham`](@ref) for one direction with the exact speed of small waves, [`Boussinesq`](@ref) with `:nwogu` for low waves running both ways, [`SerreGreenNaghdi`](@ref) with `β=2/15`, and [`WhithamGreenNaghdi`](@ref) with every power of the elevation and the exact small-wave speed.
 
 [tut_equation-4](@example)
+
+[The upper row follows the short trough in the Whitham–Green–Naghdi equations. The lower row subtracts that surface from each of the three other predictions. Positive differences mark places where the other model gives a higher surface.](@animation:trough_motion)
 
 All four pass the speed check without a warning. The backward wave drops to the 0.3 cm background level and the crest rises to 10 cm. Against the matching right-going full-Euler reference, the error falls from 76 per cent in `KortewegDeVries` to 10.2 per cent in `Whitham`, 7.8 per cent in `SerreGreenNaghdi` with `β=2/15`, 5.3 per cent in `Boussinesq(box, :nwogu)`, and 4.2 per cent in `WhithamGreenNaghdi`. Even without the full equations on disk, running two models from different rungs shows the gap immediately: `KortewegDeVries` disagrees with `WhithamGreenNaghdi` by 75 per cent, while the improved Serre equations stay within 7 per cent.
 

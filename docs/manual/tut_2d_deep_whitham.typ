@@ -27,7 +27,11 @@ Here $k=abs(bold(k))$. At $k=κ$ the inverse halves $2∇q$ on a level surface. 
 *Follow the crest across the tank.* Choose KP-II for a long wave with weak transverse variation. Tilt the line wave of #cite(<Klein2007>,supplement:[Eq. (2.6) in the preprint]) to $tan θ=1\/4$. In a box of 64 by 256 m the coordinate $x+y\/4$ advances by one period across either side. Substitution of a profile travelling in $x+y tan θ$ adds $sqrt(g d) tan^2 θ\/2$ to the speed along a line of fixed $y$. Projecting onto the normal gives, for $a=1\/8$ m,
 $ c_n = sqrt(g d) cos θ (1 + a/(2d) + (tan^2 θ)/2) = 35/(8sqrt(17)) "m/s". $
 
+#drawing("crest_angle", placement:none, width:98%, caption:[Read the initial crest from left to right across the full periodic box. For every 4 m of transverse distance the crest lies 1 m farther back along the tank. Opposite edges join.]) <fig-crest_angle>
+
 #example("tut_2d_deep_whitham-2")
+
+#animation("oblique_travel", placement:none, width:98%, caption:[Extending the KP-II run to 24 s shows the crest crossing a 64 m square. At the middle of each panel, where y = 192 m, the crest advances from x = 16 m to 42.25 m. The shorter distance along the normal is 25.47 m. (Animated on the online tutorial page.)]) <fig-oblique_travel>
 
 The first oblique Fourier mode has wavenumber $2π\/(64 cos θ)$. Its phase change gives 1.06109336 m of normal travel in one second. The largest difference from the translated profile is $2.33 times 10^(-9)$ m. Volume is unchanged and the relative energy drift stays below 32 machine epsilons. A displaced crest could pass both conservation tests.
 

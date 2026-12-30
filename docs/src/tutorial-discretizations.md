@@ -7,7 +7,7 @@ Allow ten minutes. [Install the library](index.md) and start Julia with `julia -
 
 ## Bet on four cells per wavelength
 
-Aim for less than one per cent error in crest speed. A wave advances in phase by `θ = k Δx` radians per cell, so `θ = π/4` and `π/2` mean eight and four cells per wavelength. Which grids would you trust at four cells?
+Aim for less than one per cent error in crest speed. Over a journey of 100 cells, a one per cent speed error puts a crest one cell out of place. A wave advances in phase by `θ = k Δx` radians per cell, so `θ = π/4` and `π/2` mean eight and four cells per wavelength. Which grids would you trust at four cells?
 
 The [Bloch comparison](discretizations.md) takes the linear waves of [Serre1953a](@cite), with still depth `d` equal to the cell width `Δx`. Each row gives the absolute error `|cₕ/c − 1|` before time stepping. A cell spans one interval for differences or one element for Galerkin methods. Four cubic elements store twelve independent values per field with continuous traces (CG) and sixteen with separate traces (DG). Equal cell widths thus cost different amounts of storage.
 
@@ -29,7 +29,13 @@ First check the scaling of [Olver2013](@cite) on the reference interval `[−1, 
 
 [tut_discretizations-2](@example)
 
+[At time nine the reflected BBM pulse has its highest sample near 17. Joining the ends puts the crest of the linear comparison near 3. Both profiles use the same sampling points.](@drawing:wall_or_ring)
+
 The reference condition numbers are 7.17 and 7.23 for 32 and 64 modes. The bound depends on the depth and end conditions. At time 9 the flume crest is at the node 17.07, moving left. The periodic crest has reappeared at 2.74, moving right. Only the wall returns the pulse to the gauge at 17. The separate SBP check keeps relative energy drift below `4 × 10⁻¹⁵` over ten relaxed steps. Energy alone cannot tell you which end the crest reached.
+
+Keep the pulse and both walls. Now solve the classical Serre equations on six grids. The Fourier run uses 97 points on the doubled interval. The Chebyshev ultraspherical method and compact finite differences (FD) each use 49 points. Finite volumes (FV) use 48 cells and each Galerkin method uses 16 cubic elements. All six use the three stages of [Shu1988a](@cite) with a maximum step of 0.025.
+
+[The peak readings range from 1.79 to 1.91 times the initial pulse height. The grey lines mark zero for each row and lie 2.7 pulse heights apart. Steps show cell averages and symbols mark selected samples.](@animation:six_grids)
 
 ## Try to move a still lake
 
