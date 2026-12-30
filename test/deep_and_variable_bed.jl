@@ -713,4 +713,94 @@ end
     @test_throws ArgumentError GeneralizedKleinGordon(sea;κ=true)
     @test_throws ArgumentError DeepSerreGreenNaghdi(sea;κ=1,surface_tension=false)
 end
+
+@testset "Shared breaking rules and closure fields" begin
+    for name in (:AbstractBreakingModel,:AbstractBreakingCriterion,:BarthelemyBannerCriterion,
+                 :DAlessandroCriterion,:KazoleaRicchiutoCriterion,:breaking_model,
+                 :breaking_criterion,:breaking_onset,:zone_froude)
+        @test name in names(D)
+        @test getfield(D,name) === getfield(WaterWaveBase,name)
+    end
+    p = SerreGreenNaghdi(PeriodicBoxDomain(20.,32;depth=1))
+    @test isnothing(breaking_model(p)) && isnothing(breaking_criterion(p))
+    @test RollerBreaking{Float32}(0.35,1.2,0.1) == RollerBreaking(0.35f0,1.2f0,0.1f0)
+    @test EddyViscosityBreaking(0.35,0.2,5.) == EddyViscosityBreaking()
+    kr = KazoleaRicchiutoCriterion(;slope_onset=0.42,froude_onset=0.8,duration_factor=3)
+    @test RollerBreaking(;criterion=kr).froude_onset == 0.8
+    @test EddyViscosityBreaking(;criterion=kr).duration_factor == 3
+    @test_throws ArgumentError RollerBreaking(;criterion=kr,slope_onset=0.35)
+    @test_throws ArgumentError RollerBreaking(;criterion=kr,froude_onset=1.2)
+    @test_throws ArgumentError EddyViscosityBreaking(;criterion=kr,duration_factor=5)
+    @test_throws ArgumentError EddyViscosityBreaking(;criterion=:slope)
+    @test_throws ArgumentError RollerBreaking(;criterion=kr,friction=-1)
+    @test_throws ArgumentError EddyViscosityBreaking(;criterion=kr,viscosity_coeff=Inf)
+    for T in (Float32,Float64)
+        η,H,u = zeros(T,5),ones(T,5),T[2,2,1,0,0]
+        a = repeat(η,1,3)
+        v = repeat(u,1,3)
+        for c in (KazoleaRicchiutoCriterion(T),DAlessandroCriterion(T),BarthelemyBannerCriterion(T)),
+            make in (RollerBreaking,EddyViscosityBreaking)
+            bm = make(;criterion=c)
+            @test bm isa make{T,typeof(c)} && breaking_criterion(bm) === c
+            r = breaking_onset(bm,η,H,u,1,1)
+            @test r.breaking === r.indicator && r.breaking == r.detection.breaking
+            @test any(r.breaking) && !all(r.breaking)
+            @test eltype(r.viscosity) == eltype(r.flux) == T
+            @test iszero(r.viscosity[.!r.breaking]) && all(>=(0),r.viscosity)
+            @test maximum(r.viscosity)>0
+            plane = breaking_onset(bm,a,ones(T,5,3),(v,a),(1,1),1)
+            @test plane.breaking == repeat(r.breaking,1,3)
+            @test plane.viscosity[:,2] ≈ r.viscosity
+            @test plane.flux[1][1][:,2] ≈ r.flux
+            @test iszero(plane.flux[1][2])
+            @test_throws DimensionMismatch breaking_onset(bm,a,H,(v,a),1,1)
+            @test_throws ArgumentError breaking_onset(bm,η,H,u,0,1)
+            @test_throws ArgumentError breaking_onset(bm,η,H,u,1,-1)
+        end
+        # A rising face activates the ramp without any slope or fast flow.
+        eddy = EddyViscosityBreaking()
+        b = breaking_onset(eddy,η,H,u,1,1)
+        rate = T[0,0.5,1,0.5,0]
+        @test b.viscosity == T(0.2) .* clamp.(rate ./ T(0.65) .- 1,0,1) .* rate
+        ramp = T[1.3,0.65,0,0,0]
+        crossing = breaking_onset(eddy,η,H,ramp,1,1)
+        @test crossing.detection.rate_threshold[1] === T(0.65)
+        @test crossing.breaking[1] && iszero(crossing.viscosity[1])
+        supplied = EddyViscosityBreaking(;criterion=KazoleaRicchiutoCriterion())
+        exact = breaking_onset(supplied,η,H,ramp,1,1)
+        @test exact.detection.rate_threshold[1] === 0.65
+        @test exact.breaking[1] == (T(0.65) >= 0.65)
+        fast = breaking_onset(eddy,η,H,T(0.85).*u,1,1)
+        @test fast.viscosity[3] === T(0.2)*((T(0.85)/T(0.65)-1)*T(0.85))
+        @test !any(breaking_onset(RollerBreaking(),η,H,T(0.4).*u,1,1).breaking)
+        @test any(breaking_onset(RollerBreaking(),η,H,T(0.4).*u,1,1;age=5).breaking)
+        @test_throws DimensionMismatch breaking_onset(eddy,η,H,u,1,1;age=zeros(3))
+        @test_throws ArgumentError breaking_onset(eddy,η,H,u,1,1;age=-1)
+        @test_throws DimensionMismatch breaking_onset(RollerBreaking(),η,H,u,1,1;enstrophy=a)
+        r = breaking_onset(RollerBreaking(),η,H,η,1,1;enstrophy=H,threshold=1)
+        @test all(r.breaking) && !any(r.detection.breaking)
+        zero_limit = EddyViscosityBreaking(;criterion=KazoleaRicchiutoCriterion(T;rate_final=0))
+        @test iszero(breaking_onset(zero_limit,η,H,η,1,1;age=5).viscosity)
+        front = EddyViscosityBreaking(;criterion=DAlessandroCriterion(T))
+        r = breaking_onset(front,η,H,u,1,1;u_ref=T(0.5),depth=H)
+        @test r.detection.equivalent_slope == r.detection.bci
+        @test r.viscosity[3] ≈ T(0.2)
+        @test_throws DimensionMismatch breaking_onset(front,η,H,u,1,1;u_ref=a)
+        @test_throws ArgumentError breaking_onset(front,η,H,u,1,1;depth=0)
+        crest = EddyViscosityBreaking(;criterion=BarthelemyBannerCriterion(T))
+        still = breaking_onset(crest,a,ones(T,5,3),(a,a),1,1)
+        @test !any(still.breaking) && iszero(still.detection.index)
+        @test !any(breaking_onset(crest,η,H,-u,1,1).breaking)
+        @test breaking_onset(crest,η,H,-u,1,1;projection=:norm).detection.index == u
+        r = breaking_onset(crest,a,ones(T,5,3),(a,v),1,1;crest_speed=(1,0))
+        @test !any(r.breaking)
+        r = breaking_onset(crest,a,ones(T,5,3),(a,v),1,1;crest_speed=(1,0),
+                           projection=:norm,pressure=1,energy_density=2)
+        @test r.detection.index == T(1.5).*v
+        @test r.viscosity[1] ≈ T(0.2)*r.detection.margin[1]
+        @test_throws ArgumentError breaking_onset(crest,η,H,u,1,1;crest_speed=0)
+        @test_throws ArgumentError breaking_onset(crest,η,H,u,1,1;pressure=1)
+        @test_throws ArgumentError breaking_onset(crest,η,H,u,1,1;projection=:other)
+    end
+end
 end

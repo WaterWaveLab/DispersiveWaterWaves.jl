@@ -527,3 +527,93 @@ end
         @test isempty(Test.detect_ambiguities(DispersiveWaterWaves))
     end
 end
+
+@testset "Finite-volume breaking, dry cells and momentum diffusion" begin
+    f = FiniteVolume(16;bc=:periodic)
+    for option in (false,nothing)
+        p = FiniteVolumeSolver(f;breaking=option)
+        @test !p.breaking && isnothing(breaking_model(p)) && isnothing(breaking_criterion(p))
+        @test iszero(breaking_onset(p,fv_state(p,0,0)).viscosity)
+    end
+    @test_throws ArgumentError FiniteVolumeSolver(f;breaking=:roller)
+    old = FiniteVolumeSolver(f;breaking=true,slope_threshold=1,froude_threshold=1,gravity=1)
+    @test breaking_model(old) isa AbstractBreakingModel
+    @test breaking_criterion(old) isa KazoleaRicchiutoCriterion
+    @test occursin("breaking=true",sprint(show,old))
+    # A pure discharge gradient must leave the old two-test switch off.
+    s = fv_state(old,0,x -> 0.2sinpi(4x))
+    @test !any(breaking_onset(old,s).breaking)
+    fresh = FiniteVolumeSolver(f;breaking=breaking_model(old),gravity=1)
+    @test any(breaking_onset(fresh,s).breaking)
+    everywhere = FiniteVolumeSolver(f;breaking=true,slope_threshold=0,eddy_viscosity=0.02)
+    @test all(==(0.02),breaking_onset(everywhere,s).viscosity)
+    rules = (KazoleaRicchiutoCriterion(),DAlessandroCriterion(),BarthelemyBannerCriterion())
+    for c in rules, make in (EddyViscosityBreaking,RollerBreaking)
+        bm = make(;criterion=c)
+        p = FiniteVolumeSolver(f;gravity=1,breaking=bm)
+        @test p.breaking && breaking_model(p) === bm && breaking_criterion(p) === c
+        @test occursin(string(nameof(make)),sprint(show,p))
+        s = fv_state(p,0,x -> 1.3sinpi(2x))
+        info = breaking_onset(p,s)
+        @test info.breaking === info.indicator && any(info.breaking)
+        @test maximum(info.viscosity)>0 && iszero(info.viscosity[.!info.breaking])
+        @test cfl_step(p,s) <= 0.45/(2maximum(info.viscosity)*16^2)
+        @test cfl_step(p,s) < cfl_step(FiniteVolumeSolver(f;gravity=1),s)
+        start = volume(p,s)
+        evolve!(s,p,0.002)
+        @test abs(volume(p,s)-start)<1e-13 && minimum(s.H)>0
+        @test abs(momentum(p,s))<1e-13
+        mesh = FiniteVolume((8,6);bounds=(0f0,1f0),dry_tol=0.01f0)
+        tank = FiniteVolumeSolver(mesh;breaking=bm,gravity=1)
+        wet = fv_state(tank,(x,y) -> x<0.5 ? -1 : 0,(0,2))
+        z = breaking_onset(tank,wet)
+        @test eltype(z.viscosity)==Float32
+        @test !any(z.breaking[wet.H .<= mesh.dry_tol])
+        @test all(isfinite,z.viscosity) && iszero(z.viscosity[wet.H .<= mesh.dry_tol])
+    end
+end
+
+# Observe the same incident pulse on a sloping bed every 50 milliseconds.
+function fv_shoal(model,bm)
+    f = FiniteVolume(160;bounds=(0.,10.),limiter=:mc)
+    bed(x) = 0.27-0.13tanh((x-5)/1.3)
+    pulse(x) = 0.16exp(-((x-2)/0.72)^2)
+    p = FiniteVolumeSolver(f;model,depth=bed,gravity=9.81,breaking=bm,method=SSPRK22())
+    s = fv_state(p,pulse,x -> 5pulse(x))
+    v0,e0 = volume(p,s),energy(p,s)
+    first_step,first_mask = 0,falses(length(s.H))
+    fr = 1.
+    error = 0.
+    for j in 1:55
+        evolve!(s,p,0.05)
+        error = max(error,abs(volume(p,s)-v0))
+        mask = breaking_onset(p,s).breaking
+        any(mask) || continue
+        if iszero(first_step)
+            first_step,first_mask = j,mask
+        end
+        i = findfirst(mask)
+        stop = something(findnext(!,mask,i),length(mask)+1)
+        lo,hi = extrema(@view s.H[i:stop-1])
+        number = zone_froude(hi,lo)
+        @test number^2 ≈ hi*(hi+lo)/(2lo^2)
+        fr = max(fr,number)
+    end
+    @test error < 1e-13 && minimum(s.H)>0
+    (;first_step,first_mask,fr,loss=e0-energy(p,s))
+end
+
+@testset "Onset, zone depth ratio and loss on the same shoal" begin
+    rules = (KazoleaRicchiutoCriterion(),DAlessandroCriterion(),BarthelemyBannerCriterion(;threshold=0.48))
+    for model in (:sgn,:saint_venant)
+        control = fv_shoal(model,false)
+        eddy = map(c -> fv_shoal(model,EddyViscosityBreaking(;criterion=c)),rules)
+        roller = fv_shoal(model,RollerBreaking(;criterion=first(rules)))
+        @test control.first_step == 0
+        @test allunique(map(r -> r.first_step,eddy))
+        @test allunique(map(r -> r.first_mask,eddy))
+        @test all(r -> r.first_step>0 && r.fr>1 && r.loss>control.loss>0,(eddy...,roller))
+        @test roller.first_step == first(eddy).first_step
+        @test !isapprox(roller.loss,first(eddy).loss;rtol=1e-4)
+    end
+end

@@ -296,6 +296,92 @@ def discretizations():
     encode(key,frames)
 
 
+def breaking():
+    t, x, depth, free, eddy, roller, νe, νr = (
+        data("breaking_surf").reshape(51, -1, 8).transpose(2, 0, 1))
+    x, t, d = x[0], t[:, 0], depth[0]
+    times, cases, start, place, peaks, losses = (
+        data("breaking_criteria").reshape(5, 51, 6).transpose(2, 0, 1))
+    assert np.allclose(times, t) and np.all(cases[:, 0] == np.arange(1, 6))
+    assert np.allclose(peaks[[0, 1, 4]], np.max([free, eddy, roller], axis=2))
+    assert νe.max() > νr.max() > 0 and start[1, 0] == start[4, 0]
+    assert place[3, 0] < 6 < place[1, 0] < place[2, 0]
+
+    fig, ax = plt.subplots(figsize=(hs.WIDTH, 2.38))
+    water(ax, x, free[0], -d)
+    ax.fill_between(x, -.45, -d, color=hs.SAND, lw=0)
+    ax.plot(x, -d, color=hs.OCHRE, lw=1.6, label="Bed")
+    ax.axhline(0, color=hs.SLATE, lw=.9, ls=":", label="Still level")
+    ax.axvline(6, color=hs.WINE, lw=1.2, ls="--", label="Gauge")
+    ax.set(xlim=(0, 10), xticks=range(0, 11, 2), ylim=(-.45, .2),
+           yticks=[-.4, -.2, 0, .16], xlabel="Position (m)",
+           ylabel="Height above still water (m)")
+    legend(ax, 3)
+    drawing(fig, "breaking_depth", "A pulse starts at 2 m and travels towards the gauge at 6 m. The still depth falls from 40 to 14 cm.")
+
+    # Each row follows one computation across the three panels.
+    fig, axes = plt.subplots(1, 3, sharey=True, figsize=(hs.WIDTH, 2.32))
+    labels = ["Control", "Slope or rise", "Rise alone", "Crest proxy", "Roller"]
+    colours = [0, 2, 3, 4, 1]
+    axes[0].set(yticks=range(5), yticklabels=labels, ylim=(4.5, -.5))
+    axes[0].axvline(6, color=hs.SLATE, ls=":", lw=1)
+    for ax, column, title, ticks, limits in zip(
+            axes, (place[:, 0], start[:, 0], losses[:, -1]),
+            ("First cell (m)", "First time (s)", "Energy lost (%)"),
+            ([5, 6, 7], [1.5, 1.8, 2.1], [0, 5, 10]),
+            ((4.8, 7.4), (1.4, 2.24), (-.5, 10.7)), strict=True):
+        for i, val in enumerate(column):
+            ax.axhline(i, color=hs.MIST, lw=.6, zorder=0)
+            if np.isfinite(val):
+                ax.plot(val, i, **hs.series(colours[i]), ms=5, mew=1.25)
+        ax.set(xlim=limits, xticks=ticks, xlabel=title)
+        ax.tick_params(axis="y", length=0)
+    drawing(fig, "breaking_criteria", "Only the crest proxy starts before the gauge at 6 m. The control has no onset. With the same first flag, the roller loses less energy than the eddy closure.")
+
+    # Each gauge lies halfway between its neighbouring cell centres.
+    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(hs.WIDTH, 2.42), layout="none")
+    fig.subplots_adjust(left=.13, right=.98, top=.72, bottom=.22, wspace=.14)
+    for ax, gauge in zip(axes, (6, 7.25), strict=True):
+        i = np.searchsorted(x, gauge)
+        assert np.isclose((x[i-1] + x[i]) / 2, gauge)
+        ax.axvline(start[1, 0], color=hs.SLATE, ls=":", lw=1)
+        for series, values, label in ((0, free, "Control"), (1, roller, "Roller"),
+                                      (2, eddy, "Eddy viscosity")):
+            level = (values[:, i-1] + values[:, i]) / 2
+            curve(ax, series, t, level, label, lw=1.35)
+        ax.set(xlim=(1.3, 2.5), xticks=[1.4, 1.7, 2, 2.3], ylim=(-.012, .235),
+               yticks=[0, .1, .2], title=f"Gauge at {gauge} m")
+    axes[0].set_ylabel("Elevation (m)")
+    fig.supxlabel("Time (s)", fontsize=10, y=.005)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center",
+               ncol=3, borderaxespad=0)
+    drawing(fig, "breaking_gauges", "The dotted line marks the first sampled slope or rise flag. At 6 m the three gauge traces almost coincide. At 7.25 m the undamped crest is higher.")
+
+    # Use a common vertical scale at every instant, including the frames
+    # before the two closures first act. The lower scale is in centimetres.
+    delta = 100 * (np.stack((roller, eddy)) - free)
+    lower, upper = np.floor(delta.min()), np.ceil(delta.max())
+    assert free.min() > -.04 and free.max() < .24
+
+    def profile(top, bottom, j):
+        for ax in (top, bottom):
+            ax.axvline(6, color=hs.SLATE, lw=.8, ls=":")
+            ax.set(xlim=(3, 9), xticks=[3, 6, 9])
+        top.fill_between(x, 0, free[j], color=hs.NAVY, alpha=.10, lw=0)
+        curve(top, 0, x, free[j], None)
+        curve(top, 1, x, roller[j], None, lw=1.45)
+        curve(top, 2, x, eddy[j], None, lw=1.55)
+        top.set(ylim=(-.04, .24), yticks=[0, .1, .2])
+        curve(bottom, 0, x, np.zeros_like(x), "Control", lw=.95)
+        curve(bottom, 1, x, delta[0, j], "Roller", lw=1.45)
+        curve(bottom, 2, x, delta[1, j], "Eddy viscosity", lw=1.55)
+        bottom.set(ylim=(lower - .35, upper + .35), yticks=[lower, 0, upper])
+
+    paired("breaking_surf", "The wave passes the gauge at 6 m. The lower row shows the elevation relative to the control, with a greater crest reduction for eddy viscosity.",
+           range(15, 51), (29, 40, 50), profile, lambda j: f"Time {t[j]:.2f} s",
+           "Position (m)", ("Elevation (m)", "Change (cm)"))
+
+
 if __name__ == "__main__":
     wall()
     digits()
@@ -303,3 +389,4 @@ if __name__ == "__main__":
     front()
     oblique()
     discretizations()
+    breaking()

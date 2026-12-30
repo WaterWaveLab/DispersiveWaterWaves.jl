@@ -72,22 +72,6 @@ true
 abstract type AbstractForcing end
 
 """
-    AbstractBreakingModel
-
-Abstract supertype for surf-zone wave-breaking onset and energy-dissipation
-closures (roller and eddy-viscosity formulations) shared across non-periodic
-dispersive and finite-volume solvers.
-
-```jldoctest
-julia> using DispersiveWaterWaves
-
-julia> RollerBreaking() isa AbstractBreakingModel
-true
-```
-"""
-abstract type AbstractBreakingModel end
-
-"""
     FourierSpectral()
 
 Exact-dealiased Fourier Galerkin and pseudo-spectral spatial discretisation
@@ -243,17 +227,110 @@ true
 forcing(p::AbstractDispersiveProblem) = nothing
 
 """
-    breaking_model(p)
+    AbstractBreakingModel
 
-Return the wave-breaking closure attached to problem `p`, or `nothing`.
+Use this shared WaterWaveBase type for a rule coupled to dissipation.
+The two closures here use compression after [Kazakova and Richard (2019)](@cite:Kazakova2019)
+or mixing after [Kennedy et al. (2000)](@cite:Kennedy2000).
 
 ```jldoctest
-julia> using DispersiveWaterWaves, WaterWaveBase
+julia> using DispersiveWaterWaves
 
-julia> p = SerreGreenNaghdi(PeriodicBoxDomain(20.0, 32; depth=1.0));
-
-julia> isnothing(breaking_model(p))
+julia> RollerBreaking() isa AbstractBreakingModel
 true
 ```
 """
-breaking_model(p::AbstractDispersiveProblem) = nothing
+AbstractBreakingModel
+
+"""
+    AbstractBreakingCriterion
+
+Select a local test independently of the closure, as in the separation
+of onset and dissipation by [Kazolea and Ricchiuto (2018)](@cite:Kazolea2018a).
+Pass the test to either closure with `criterion`.
+
+```jldoctest
+julia> using DispersiveWaterWaves
+
+julia> breaking_criterion(RollerBreaking()) isa AbstractBreakingCriterion
+true
+```
+"""
+AbstractBreakingCriterion
+
+"""
+    KazoleaRicchiutoCriterion(T=Float64; slope_onset=0.35, rate_onset=0.65,
+                             rate_final=0.15, duration_factor=5, froude_onset=Inf)
+
+Test slope magnitude, signed rise in m/s or an optional Froude number.
+Any inclusive crossing suffices. Pass total depth in m, gravity in m/s²
+and `age` in seconds. The rise threshold uses the ramp of
+[Kennedy et al. (2000)](@cite:Kennedy2000) with total depth. This variant
+of [Kazolea and Ricchiuto (2024)](@cite:Kazolea2024) excludes rapid falls
+from the rate test. Read `rate_threshold` and the three trigger flags.
+
+```jldoctest
+julia> using DispersiveWaterWaves
+
+julia> c = KazoleaRicchiutoCriterion();
+
+julia> breaking_onset(c, 0.1, 0.4, 1, 1; age=[0,5]).breaking == [false,true]
+true
+```
+"""
+KazoleaRicchiutoCriterion
+
+"""
+    DAlessandroCriterion(T=Float64; ctfn=1.47)
+
+Test whether the rise rate exceeds `bci = (√(gH) − u_ref)/ctfn`, following
+[D'Alessandro and Tomasicchio (2008)](@cite:DAlessandro2008), formula (14).
+Give rise and reference velocity in m/s, total depth in m and gravity
+in m/s². Supply still-water `depth` in m for the equivalent slope.
+The signed `margin` is the excess rise rate in m/s.
+
+```jldoctest
+julia> using DispersiveWaterWaves
+
+julia> breaking_onset(DAlessandroCriterion(), 0.7, 1, 0, 1).breaking
+true
+```
+"""
+DAlessandroCriterion
+
+"""
+    BarthelemyBannerCriterion(T=Float64; threshold=0.855)
+
+Test the flux speed against a tracked crest as in
+[Barthelemy et al. (2018)](@cite:Barthelemy2018) and
+[Banner et al. (2014)](@cite:Banner2014). Give velocities in m/s and a
+nonzero crest speed. Choose `projection=:along` for the signed component
+or `:norm` for magnitudes. For subsurface data give both `p` and `E`
+in Pa. The index must exceed the threshold. A depth-averaged proxy
+in shallow water requires its own calibration.
+
+```jldoctest
+julia> using DispersiveWaterWaves
+
+julia> breaking_onset(BarthelemyBannerCriterion(), (0.9,0), (1,0)).index
+0.9
+```
+"""
+BarthelemyBannerCriterion
+
+"""
+    zone_froude(H_max, H_min)
+
+Give the largest and smallest positive total depths of one identified
+zone in the same units. The dimensionless result is √(r(r+1)/2) for
+their ratio r, following [Kazolea and Ricchiuto (2018)](@cite:Kazolea2018a),
+p. 20. A single cell gives one. A local speed test uses different data.
+
+```jldoctest
+julia> using DispersiveWaterWaves
+
+julia> zone_froude(0.4, 0.2) ≈ sqrt(3)
+true
+```
+"""
+zone_froude

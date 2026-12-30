@@ -4,7 +4,7 @@
 
 Look up an equation here once you know its name. @choice helps to choose one. Each entry says what the equation assumes, where it serves and what it keeps, with its first sources. Integrals run over one period. Errors for a hump and a trough refer to the test waves of @beside-full.
 
-The first four entries let waves run one way on a flat periodic line. The next two follow low waves in both directions, the four after them keep every power of the elevation, and the eleventh adds losses and wind to any flat-bed periodic model. The remaining eight entries cover two-dimensional and two-parameter Serre–Green–Naghdi systems, the extended Whitham hierarchy, community shallow-water models, deep-water and arbitrary-depth variational systems, steep and uneven beds, hyperbolic relaxation, and multilayer non-hydrostatic and wave-breaking closures.
+The first four entries let waves run one way on a flat periodic line. The next two follow low waves in both directions, the four after them keep every power of the elevation, and the eleventh adds losses and wind to any flat-bed periodic model. The remaining nine entries cover two-dimensional and two-parameter Serre–Green–Naghdi systems, the extended Whitham hierarchy, community shallow-water models, deep-water and arbitrary-depth variational systems, steep and uneven beds, hyperbolic relaxation, and multilayer non-hydrostatic and wave-breaking closures.
 
 #model("kdv")
 
@@ -59,5 +59,9 @@ The first four entries let waves run one way on a flat periodic line. The next t
 #model("hyperbolic-sgn")
 
 #model("multilayer-m4")
+
+#model("breaking")
+
+The three onset rules and both viscosities are derived in @breaking-rules.
 
 *Where are the proofs?* @deep-variational proves the positive-definite deep-water inverse operator and multi-symplectic structure, while @variable-bed-multilayer derives the uneven-bed steady-flow correction, the elliptic well-posedness monitor, the hyperbolic relaxation limit and the multilayer non-hydrostatic dispersion relation.

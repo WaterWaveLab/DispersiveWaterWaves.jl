@@ -13,7 +13,6 @@ AbstractDispersiveProblem
 AbstractDiscretization
 AbstractBoundaryCondition
 AbstractForcing
-AbstractBreakingModel
 FourierSpectral
 discretization
 spatial_nodes
@@ -23,7 +22,6 @@ frequency
 surface_nodes
 boundary_conditions
 forcing
-breaking_model
 ```
 
 ## Fully nonlinear Serre–Green–Naghdi and regularised models
@@ -107,6 +105,21 @@ AdaptiveMovingGrid
 adapt_grid!
 MultilayerNonhydrostatic
 PressurizedLid
+```
+
+## Choose a breaking rule and a closure
+
+Follow the [shoaling experiment](tutorial-breaking.md) to compare the three rules, then inspect the finite-volume mask with `breaking_onset(p, state)`. The same WaterWaveBase names work in both packages. See [breaking-rules](@manual) for the units, thresholds and limits of the crest proxy.
+
+```@docs
+AbstractBreakingModel
+AbstractBreakingCriterion
+KazoleaRicchiutoCriterion
+DAlessandroCriterion
+BarthelemyBannerCriterion
+breaking_model
+breaking_criterion
+zone_froude
 RollerBreaking
 EddyViscosityBreaking
 breaking_onset

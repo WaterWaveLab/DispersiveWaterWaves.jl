@@ -142,7 +142,7 @@ gusts(p::TwoWay) = (0, @. p.k * p.noise * $(last(linear_flux(p))) / (p.domain.gr
 function flux!(rate, m::Products{T,<:TwoWay}, w) where {T}
     B, D = m.factors
     to_points!(m.v, m, w.q)
-    @. m.H = m.v^2 / 2
+    @. m.H = _square(m.v) / 2
     to_waves!(rate.q, m, m.H)
     to_points!(m.H, m, w.η)
     m.H .*= m.v

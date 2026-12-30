@@ -183,3 +183,33 @@ oblique()
 include("grids.jl")
 example("discretizations",2)
 compare_grids()
+
+# Reuse every field in the five-part calculation. The sample index is
+# identical for the water levels, first flags and energy histories.
+function shoaling()
+    runs = (surf_free,surf_k,surf_d,surf_b,surf_roll)
+    x = surf_free.x
+    @assert all(r -> r.x == x && length(r.frames)==51,runs)
+    @assert map(r -> first(r.hit),runs[2:end]) == (1.7,2.15,1.5,1.7)
+    @assert length(x)==240 && all(j -> runs[j].loss > surf_free.loss, 2:5)
+    @assert all(r -> r.loss == last(r.frames).loss && r.η == last(r.frames).η,runs)
+    table("breaking_surf","time_s,x_m,depth_m,control_m,eddy_m,roller_m,eddy_m2_s,roller_m2_s") do row
+        for (a,b,c) in zip(surf_free.frames,surf_k.frames,surf_roll.frames)
+            @assert a.t == b.t == c.t
+            for i in eachindex(x)
+                row(a.t,x[i],surf_bed(x[i]),a.η[i],b.η[i],c.η[i],b.ν[i],c.ν[i])
+            end
+        end
+    end
+    table("breaking_criteria","time_s,case,first_s,first_m,crest_m,loss_percent") do row
+        for (case,r) in enumerate(runs)
+            t,x0 = isnothing(r.hit) ? (NaN,NaN) : r.hit
+            for f in r.frames
+                row(f.t,case,t,x0,maximum(f.η),f.loss)
+            end
+        end
+    end
+end
+
+example("breaking",5)
+shoaling()

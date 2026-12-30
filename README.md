@@ -19,7 +19,10 @@ derives the equations, exact waves, wall-climb theorem, spatial discretisation
 theory, and verified corrections to published formulas, and benchmarks the
 flat-bed ladder against independent full-Euler solvers. The
 [online pages](https://waterwavelab.org/docs/DispersiveWaterWaves/) give
-runnable examples and six progressive tutorials.
+runnable examples and seven progressive tutorials. Follow the
+[shoaling wave](https://waterwavelab.org/docs/DispersiveWaterWaves/tutorial-breaking.html)
+to see how the choice of a breaking rule changes the first flagged
+position and the energy lost downstream.
 
 ## Install
 
@@ -31,7 +34,7 @@ julia --project=@longwaves -e '
   Pkg.Registry.add("General")
   Pkg.Registry.add(Pkg.RegistrySpec(
       url="https://github.com/WaterWaveLab/WaterWaveRegistry.git"))
-  Pkg.add(["DispersiveWaterWaves", "WaterWaveBase"])'
+  Pkg.add(["DispersiveWaterWaves", "WaterWaveBase", "WaveTimeSteppers"])'
 ```
 
 Start Julia with `julia --project=@longwaves`.
@@ -93,6 +96,15 @@ end
 q = Whitham(box)
 evolve!(coefficients(q, ripples), q, 1.0)
 ```
+
+## Follow a breaking front
+
+Pass `breaking=EddyViscosityBreaking(criterion=DAlessandroCriterion())`
+or `breaking=RollerBreaking()` to `FiniteVolumeSolver`. Read the closure
+with `breaking_model(p)` and its rule with `breaking_criterion(p)`.
+The call `breaking_onset(p, state)` returns the current mask and viscosity.
+See the [three rules and their sources](docs/src/deep-variable-bed.md)
+before using a depth-averaged velocity to estimate a crest speed.
 
 ## Checks and licence
 

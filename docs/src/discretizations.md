@@ -31,6 +31,12 @@ For high accuracy on smooth waves use `CompactFD` with the fourth- or sixth-orde
 
 For a bore or a dry island choose `FiniteVolume` on a line or rectangle. Give `FiniteVolumeSolver` the bed depth and pass the elevation and velocity to `fv_state`. First check that a level lake stays still over a step. The hydrostatic reconstruction follows [Audusse2004](@cite). Before advancing, ask `cfl_step` for a step in seconds. The cell supplying a face limits the water leaving it as in [Bollermann2013](@cite). See [finite-volume](@manual) for the proof and the dispersive options.
 
+## Inspect the breaking zone
+
+Use `breaking=false` or `nothing` for a control. The original `breaking=true` switch retains `slope_threshold`, `froude_threshold` and constant `eddy_viscosity` in m²/s. A zero threshold flags every wet cell. For local mixing try `breaking=EddyViscosityBreaking(criterion=DAlessandroCriterion())` or `breaking=RollerBreaking()`. The [three shared rules](deep-variable-bed.md) separate detection from the mixing laws adapted from [Kennedy2000](@cite) and [Kazakova2019](@cite).
+
+The calls `breaking_model(p)` and `breaking_criterion(p)` return the attached objects, or `nothing` when disabled. Read the actual `breaking` mask and `viscosity` in m²/s with `breaking_onset(p, state)`. Each stage uses zero age, zero reference velocity and a long-wave crest proxy. The roller uses instantaneous compression. Cells with `H ⩽ dry_tol` stay inactive. The solver limits the step for diffusion and mixes momentum across wet faces without changing water transfer. See [finite-volume](@manual) for the energy calculation and [the gauge comparison](tutorial-breaking.md) for a grid check.
+
 ## Raise the polynomial degree
 
 The mesh `ContinuousGalerkin` shares endpoint values. The mesh `DiscontinuousGalerkin` keeps both traces. Choose `variant=:ldg` for alternating traces, `:dgsem` for diagonal mass or `:hdg` for a global solve on the faces of an interval as in [Samii2018](@cite). The call `gll_nodes_weights(p)` gives the nodes, weights and derivative for degree `p` after [Shen2011](@cite).

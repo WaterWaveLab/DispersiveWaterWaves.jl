@@ -186,3 +186,56 @@ With dispersion, all three grids agree to the millimetre on the leading crest (0
 
 #include "tut_discretizations.typ"
 #include "tut_2d_deep_whitham.typ"
+
+#pagebreak(weak:true)
+== When does a shoaling wave break? <tutorial-breaking>
+
+A gauge stands six metres along a flume. A pulse travels towards it as the water shallows from 40 to 14 cm. Would you start damping the wave before it reaches the gauge? Choose a rule for the first crossing, then measure what that choice costs in energy. Use one Julia session for the five parts, with lengths in metres and times in seconds.
+
+#drawing("breaking_depth",placement:none,width:88%,caption:[The crest starts at 2 m. The bed rises by 26 cm and the dashed line marks the gauge at 6 m. The vertical scale is enlarged.]) <fig-breaking_depth>
+
+*Bet by hand.* Imagine a front with total depth $H=0.25$ m, slope magnitude 0.38, rise rate 0.90 m/s and depth-averaged velocity 0.72 m/s. Its long-wave speed is $c=sqrt(g H)≈1.57$ m/s. Either a slope of 0.35 or a rise of $0.65 c$ suffices at onset in the rule adapted from #cite(<Kazolea2018a>) and #cite(<Kazolea2024>). Only the slope passes. The rise also falls short of the separate limit $c\/1.47$ of #cite(<DAlessandro2008>) at zero reference velocity. For a patch with depths of 20 to 30 cm the ratio $r=1.5$ gives a zone Froude number $sqrt(r(r+1)\/2)≈1.37$.
+
+The crest test of #cite(<Barthelemy2018>) needs a tracked crest and surface velocity. Crest speed varies even in deep water, as #cite(<Banner2014>) observed. Here we have a depth average. Try the proxy $u\/c$ with an illustrative threshold of 0.44, just below the estimated ratio 0.46. Keep the original threshold for a check at the end.
+
+#example("tut_breaking-1")
+
+Which rule will first flag the travelling pulse? See @breaking-rules for all three tests.
+
+#pagebreak(weak:true)
+*Follow the pulse without breaking.* Start a Gaussian pulse 16 cm high. Give the water a rightward velocity of five times the elevation per second. Use the elliptic Serre–Green–Naghdi formulation of @finite-volume (#cite(<Serre1953a>), #cite(<Green1976>)) and the two-stage step of #cite(<Shu1988a>,supplement:[p. 446, (2.15)]). The ends are closed and `surf_bed` gives positive depth below still water. Subtract the still lake energy. The mask is the array of breaking flags. Sample beyond 4 m to exclude the returning disturbance near the entrance. Each 0.05 s observation interval contains shorter steps chosen by the solver.
+
+#example("tut_breaking-2")
+
+The steepest neighbouring difference divided by the spacing reaches 0.82. The surface remains single valued. The control loses about one per cent of the wave energy through the numerical scheme.
+
+#pagebreak(weak:true)
+*Change only the rule.* Attach the eddy closure adapted from #cite(<Kennedy2000>). Record the first observation with a flag and take the leftmost flagged centre. At the final time check that the proxy flags one connected patch before using its depth extremes.
+
+#example("tut_breaking-3")
+
+#drawing("breaking_criteria",placement:none,width:100%,caption:[Only the crest proxy at 0.44 starts before the gauge at 6 m. The default 0.855 misses the wave. The three middle rows use eddy viscosity. The roller uses the second row’s rule. Losses refer to 2.5 s.]) <fig-breaking_criteria>
+
+The proxy starts at 5.40 m and loses over twice as much energy as the rise test alone. Its final zone number of 1.32 describes a depth contrast across cells. It cannot replace the local threshold of 0.44.
+
+The slope or rise rule adds about 6.5 percentage points of loss over the control. This includes the effect of the changed profile on numerical dissipation.
+
+#pagebreak(weak:true)
+*Change only the closure.* Keep the Kazolea–Ricchiuto rule. Replace the eddy viscosity by the roller inspired by #cite(<Kazakova2019>). It mixes momentum only where the flow converges.
+
+#example("tut_breaking-4")
+
+#animation("breaking_surf",placement:none,width:96%,caption:[The pulse passes the gauge at 6 m. The lower panels show the change in elevation from the control in centimetres. Both closures lower the crest. The larger drop is due to eddy viscosity. The online tutorial animates these same profiles.]) <fig-breaking_surf>
+
+Both closures first flag the wave at the same time and place. Read the highest elevation anywhere along the flume at 2.5 s. The smaller peak roller viscosity leaves a higher and steeper crest. A first crossing alone cannot tell us how much energy the wave will lose.
+
+#pagebreak(weak:true)
+*Test a missed crossing and halve the spacing.* Restore the default crest threshold of 0.855. The depth average never reaches that fraction of the long-wave speed. The resulting profile agrees with the control even though the front has become steep. Use surface velocities and a measured crest speed to apply the original test. For the grid check the bare eddy constructor selects the same Kazolea–Ricchiuto rule as the middle run.
+
+#example("tut_breaking-5")
+
+With the Kazolea–Ricchiuto rule, doubling the grid from 120 to 240 and then 480 cells reduces the changes in both position and energy loss. The last two positions differ by about a centimetre, but one sampling interval still separates the times. The losses differ by 0.78 percentage points. The fine control loses 0.11 per cent. Halve the interval in `surf_times` too, since stopping at different observation times can change the internal steps.
+
+#drawing("breaking_gauges",placement:none,width:91%,caption:[Each gauge averages its two neighbouring cell levels. The dotted line marks the first sampled slope or rise flag at 1.70 s. The records nearly coincide at 6 m. At 7.25 m the sampled peak falls from 20.7 cm in the control to 19.1 cm with the roller and 18.8 cm with eddy mixing.]) <fig-breaking_gauges>
+
+For a flume experiment compare first visible breaking with the flagged position and compare measured elevations with these traces. A single gauge cannot measure the total energy loss of the flume.

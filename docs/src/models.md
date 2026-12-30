@@ -79,3 +79,5 @@ These entries summarize the deep-water and arbitrary-depth variational systems, 
 [hyperbolic-sgn](@model)
 
 [multilayer-m4](@model)
+
+[breaking](@model)

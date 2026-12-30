@@ -50,6 +50,9 @@ using FFTW: plan_bfft!, plan_brfft, plan_fft!, plan_rfft
 using LinearAlgebra: det, dot, issuccess, lu, norm
 import LinearAlgebra: mul!
 using WaterWaveBase: AbstractWaveProblem, PeriodicBoxDomain, RegimeValidityError, SolverCapabilities, check_regime
+using WaterWaveBase: AbstractBreakingModel, AbstractBreakingCriterion, BarthelemyBannerCriterion,
+                     DAlessandroCriterion, KazoleaRicchiutoCriterion, zone_froude
+import WaterWaveBase: breaking_model, breaking_criterion, breaking_onset
 import WaterWaveBase: bathymetry, capabilities, conserved_quantities, domain, energy, evolve!, excess_volume,
                       kinetic_energy, momentum, potential_energy, reverse_flow!, surface_elevation, surface_nodes, volume
 using WaveTimeSteppers: DiagonalLinear, EvolutionRestart, LawsonDP54, LawsonVerner, PairLinear, SemilinearProblem, WhiteNoise
@@ -58,8 +61,10 @@ import WaveTimeSteppers: TimeStepper
 export KortewegDeVries, BenjaminBonaMahony, Kawahara, Whitham, Boussinesq, WhithamBoussinesq
 export SerreGreenNaghdi, RegularisedSaintVenant, WhithamGreenNaghdi, coefficients, solitary_wave, cnoidal_wave, between_walls, surface_nodes, surface_elevation, velocity
 export evolve!, reverse_flow!, conserved_quantities, frequency
-export AbstractDispersiveProblem, AbstractDiscretization, AbstractBoundaryCondition, AbstractForcing, AbstractBreakingModel
-export FourierSpectral, discretization, spatial_nodes, differentiate!, elliptic_solve!, bloch_dispersion, well_posedness_monitor, multisymplectic_problem, boundary_conditions, forcing, breaking_model
+export AbstractDispersiveProblem, AbstractDiscretization, AbstractBoundaryCondition, AbstractForcing
+export AbstractBreakingModel, AbstractBreakingCriterion, BarthelemyBannerCriterion, DAlessandroCriterion,
+       KazoleaRicchiutoCriterion, breaking_model, breaking_criterion, breaking_onset, zone_froude
+export FourierSpectral, discretization, spatial_nodes, differentiate!, elliptic_solve!, bloch_dispersion, well_posedness_monitor, multisymplectic_problem, boundary_conditions, forcing
 
 include("interface.jl")
 include("transforms.jl")

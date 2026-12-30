@@ -1,6 +1,6 @@
 # Dr. Denys Dutykh (WaterWaveLab, https://waterwavelab.org)
 
-export MultilayerNonhydrostatic, PressurizedLid, RollerBreaking, EddyViscosityBreaking, breaking_onset
+export MultilayerNonhydrostatic, PressurizedLid, RollerBreaking, EddyViscosityBreaking
 
 struct MultilayerNonhydrostatic{D,T<:AbstractFloat,M} <: _BedProblem{D,T}
     mesh::M
@@ -342,101 +342,250 @@ function nonhydrostatic_pressure(p::PressurizedLid,w;t=0)
     return (; surface=Π,force=scale*sum(Π),weight=scale*domain(p).gravity*sum(p.draft))
 end
 
-struct RollerBreaking{T} <: AbstractBreakingModel
+# The criterion sets the precision of omitted coefficients. An explicit
+# coefficient still participates in promotion, as do the three old arguments.
+_rule_type(c::KazoleaRicchiutoCriterion) = typeof(c.slope_onset)
+_rule_type(c::DAlessandroCriterion) = typeof(c.ctfn)
+_rule_type(c::BarthelemyBannerCriterion) = typeof(c.threshold)
+_rule_type(::Union{Nothing,AbstractBreakingCriterion}) = Int
+
+function _closure_values(rule,values,defaults)
+    rule isa Union{Nothing,AbstractBreakingCriterion} ||
+        throw(ArgumentError("give an AbstractBreakingCriterion or nothing"))
+    all(x -> isnothing(x) || (_physical_number(x) && isfinite(x)),values) ||
+        throw(ArgumentError("give finite numeric closure parameters"))
+    types = map(x -> isnothing(x) ? Int : typeof(x),values)
+    T = float(promote_type(_rule_type(rule),types...))
+    map(values,defaults) do x,d
+        T(something(x,d))
+    end
+end
+
+function _same_threshold(x,expected,name)
+    !isnothing(x) && oftype(expected,x) != expected &&
+        throw(ArgumentError("$name conflicts with the supplied criterion"))
+    expected
+end
+
+struct RollerBreaking{T,C<:AbstractBreakingCriterion} <: AbstractBreakingModel
     slope_onset::T
     froude_onset::T
     friction::T
+    criterion::C
 end
 """
-    RollerBreaking(; slope_onset=0.35, froude_onset=1.2, friction=0.1)
+    RollerBreaking(; slope_onset=0.35, froude_onset=1.2, friction=0.1, criterion=nothing)
 
-Flag steep or supercritical fronts and apply the compressive enstrophy
-source and stress of [Kazakova and Richard (2019)](@cite:Kazakova2019),
-Eqs. (5.1) and (5.12). Here friction sets the inverse turbulent Reynolds
-number. The two local triggers are adjustable proxies for breaking.
-Supply virtual enstrophy and a threshold to use the history of a front.
+Use a compressive roller stress and a virtual enstrophy source adapted from
+[Kazakova and Richard (2019)](@cite:Kazakova2019), formulas (5.1) and (5.12).
+The nonnegative friction sets the inverse turbulent Reynolds number.
+By default the shared Kazolea–Ricchiuto rule tests slope, rise and local
+Froude number. A supplied rule selects all triggers. Give matching slope
+and Froude thresholds or omit them for that rule. Other rules ignore both
+fields. Pass enstrophy and a threshold to `breaking_onset` for a history test.
 
 ```jldoctest
 julia> using DispersiveWaterWaves
 
 julia> bm = RollerBreaking(); bm.froude_onset
 1.2
+
+julia> breaking_criterion(bm).slope_onset == bm.slope_onset
+true
 ```
 """
-function RollerBreaking(;slope_onset=0.35,froude_onset=1.2,friction=0.1)
-    all(_physical_number,(slope_onset,froude_onset,friction)) || throw(ArgumentError("give numeric roller parameters"))
-    x = promote(float(slope_onset),float(froude_onset),float(friction))
-    all(isfinite,x) && x[1]>0 && x[2]>0 && x[3]>=0 || throw(ArgumentError("give positive thresholds and nonnegative friction"))
-    return RollerBreaking(x...)
+function RollerBreaking(;slope_onset=nothing,froude_onset=nothing,friction=nothing,criterion=nothing)
+    s,f,r = _closure_values(criterion,(slope_onset,froude_onset,friction),(35//100,6//5,1//10))
+    T = typeof(r)
+    s>0 && f>0 && r>=0 || throw(ArgumentError("give positive thresholds and nonnegative friction"))
+    if isnothing(criterion)
+        criterion = KazoleaRicchiutoCriterion(T;slope_onset=s,froude_onset=f)
+    elseif criterion isa KazoleaRicchiutoCriterion
+        s = T(_same_threshold(slope_onset,criterion.slope_onset,:slope_onset))
+        f = T(_same_threshold(froude_onset,criterion.froude_onset,:froude_onset))
+    end
+    RollerBreaking(s,f,r,criterion)
 end
+RollerBreaking(s::T,f::T,r::T) where T = RollerBreaking(;slope_onset=s,froude_onset=f,friction=r)
+RollerBreaking{T}(s,f,r) where T = RollerBreaking(T(s),T(f),T(r))
 
-struct EddyViscosityBreaking{T} <: AbstractBreakingModel
+struct EddyViscosityBreaking{T,C<:AbstractBreakingCriterion} <: AbstractBreakingModel
     slope_onset::T
     viscosity_coeff::T
     duration_factor::T
+    criterion::C
+    field_precision::Bool
 end
 """
-    EddyViscosityBreaking(; slope_onset=0.35, viscosity_coeff=0.2, duration_factor=5.0)
+    EddyViscosityBreaking(; slope_onset=0.35, viscosity_coeff=0.2,
+                           duration_factor=5.0, criterion=nothing)
 
-Combine the slope criterion of [Kazolea and Ricchiuto (2024)](@cite:Kazolea2024)
-with the time-dependent viscosity of [Kennedy et al. (2000)](@cite:Kennedy2000),
-Eqs. (9) to (13). The coefficient multiplies the square of the mixing
-length in units of depth. The duration factor measures time in √(H/g).
+Use the slope test of [Kazolea and Ricchiuto (2024)](@cite:Kazolea2024)
+and a rise ramp adapted from [Kennedy et al. (2000)](@cite:Kennedy2000),
+formulas (9) to (13). The nonnegative coefficient scales the viscosity
+in m²/s. The duration measures time in units of √(H/g). A supplied
+Kazolea–Ricchiuto rule sets both slope and duration. Conflicting values
+raise an `ArgumentError`. Other rules replace both tests. Without
+an explicit criterion the rule uses the precision of the water fields.
+A supplied criterion retains its own precision in promotion.
 
 ```jldoctest
 julia> using DispersiveWaterWaves
 
-julia> EddyViscosityBreaking() isa AbstractBreakingModel
+julia> c = DAlessandroCriterion(Float32);
+
+julia> breaking_criterion(EddyViscosityBreaking(; criterion=c)) === c
 true
 ```
 """
-function EddyViscosityBreaking(;slope_onset=0.35,viscosity_coeff=0.2,duration_factor=5.0)
-    all(_physical_number,(slope_onset,viscosity_coeff,duration_factor)) || throw(ArgumentError("give numeric viscosity parameters"))
-    x = promote(float(slope_onset),float(viscosity_coeff),float(duration_factor))
-    all(isfinite,x) && x[1]>0 && x[2]>=0 && x[3]>0 || throw(ArgumentError("give positive onset and duration and nonnegative viscosity"))
-    return EddyViscosityBreaking(x...)
+function EddyViscosityBreaking(;slope_onset=nothing,viscosity_coeff=nothing,
+                                duration_factor=nothing,criterion=nothing)
+    s,v,d = _closure_values(criterion,(slope_onset,viscosity_coeff,duration_factor),(35//100,1//5,5))
+    T = typeof(v)
+    s>0 && v>=0 && d>0 || throw(ArgumentError("give positive onset and duration and nonnegative viscosity"))
+    field_precision = isnothing(criterion)
+    if field_precision
+        criterion = KazoleaRicchiutoCriterion(T;slope_onset=s,rate_onset=65//100,
+                                              rate_final=15//100,duration_factor=d)
+    elseif criterion isa KazoleaRicchiutoCriterion
+        s = T(_same_threshold(slope_onset,criterion.slope_onset,:slope_onset))
+        d = T(_same_threshold(duration_factor,criterion.duration_factor,:duration_factor))
+    end
+    EddyViscosityBreaking(s,v,d,criterion,field_precision)
+end
+EddyViscosityBreaking(s::T,v::T,d::T) where T =
+    EddyViscosityBreaking(;slope_onset=s,viscosity_coeff=v,duration_factor=d)
+EddyViscosityBreaking{T}(s,v,d) where T = EddyViscosityBreaking(T(s),T(v),T(d))
+
+# The original eddy closure rounded its parameters in the field type.
+# This matters even for a fresh front exactly at the onset threshold.
+function _field_closure(bm,::Type{T}) where T
+    if bm isa EddyViscosityBreaking && bm.field_precision && !(bm isa EddyViscosityBreaking{T})
+        return EddyViscosityBreaking{T}(bm.slope_onset,bm.viscosity_coeff,bm.duration_factor)
+    end
+    bm
+end
+
+const _FrontClosure = Union{RollerBreaking,EddyViscosityBreaking}
+"""
+    breaking_criterion(bm)
+    breaking_criterion(p)
+
+Return the onset rule held by the closure or problem, or `nothing`
+when no closure is attached. For the distinction between onset and
+mixing see [Kazolea and Ricchiuto (2018)](@cite:Kazolea2018a).
+
+```jldoctest
+julia> using DispersiveWaterWaves
+
+julia> c = DAlessandroCriterion();
+
+julia> breaking_criterion(RollerBreaking(; criterion=c)) === c
+true
+```
+"""
+breaking_criterion(bm::_FrontClosure) = bm.criterion
+
+# The same adapters take one wet cell or a whole field. WaterWaveBase
+# owns all threshold comparisons, including strict and inclusive endpoints.
+_speed_magnitude(u::Tuple{Any}) = abs.(only(u))
+_speed_magnitude(u::Tuple{Any,Any}) = hypot.(u...)
+
+function _detect(rule::KazoleaRicchiutoCriterion,slope,rate,H,g,u,c;age=0,kwargs...)
+    froude = isfinite(rule.froude_onset) ? _speed_magnitude(u) ./ c : nothing
+    breaking_onset(rule,slope,rate,H,g;age,froude)
+end
+function _detect(rule::DAlessandroCriterion,slope,rate,H,g,u,c;u_ref=0,depth=nothing,kwargs...)
+    breaking_onset(rule,rate,H,u_ref,g;depth)
+end
+function _detect(rule::BarthelemyBannerCriterion,slope,rate,H,g,u,c;
+                 crest_speed=nothing,pressure=nothing,energy_density=nothing,projection=:along,kwargs...)
+    water = length(u)==1 ? only(u) : isnothing(crest_speed) ? _speed_magnitude(u) : u
+    breaking_onset(rule,water,something(crest_speed,c);p=pressure,E=energy_density,projection)
+end
+
+function _rise_fraction(rate,limit)
+    iszero(limit) && return rate>0 ? one(rate) : zero(rate)
+    clamp(rate/limit-1,zero(rate),one(rate))
+end
+function _mixing_speed(::KazoleaRicchiutoCriterion,det,slope,rate,c)
+    activation = _rise_fraction.(rate,det.rate_threshold)
+    steep = det.slope_triggered .| det.froude_triggered
+    max.(activation .* rate,steep .* c .* slope)
+end
+function _mixing_speed(::DAlessandroCriterion,det,slope,rate,c)
+    activation = ifelse.(det.bci .> 0,clamp.(det.margin ./ det.bci,0,1),one(eltype(c)))
+    ifelse.(det.breaking,max.(activation .* max.(rate,0),c .* slope),zero(eltype(c)))
+end
+function _mixing_speed(::BarthelemyBannerCriterion,det,slope,rate,c)
+    ifelse.(det.breaking,max.(det.margin .* c,c .* slope),zero(eltype(c)))
+end
+function _eddy_mixing(bm,det,slope,rate,H,c)
+    T = eltype(c)
+    T(bm.viscosity_coeff) .* H .* T.(_mixing_speed(bm.criterion,det,slope,rate,c))
 end
 
 function _front_gradient(a,dx,j)
     g = similar(a)
     for i in CartesianIndices(a)
-        L = CartesianIndex(Base.setindex(Tuple(i),max(1,i[j]-1),j))
-        R = CartesianIndex(Base.setindex(Tuple(i),min(size(a,j),i[j]+1),j))
+        L = CartesianIndex(Base.setindex(Tuple(i),max(firstindex(a,j),i[j]-1),j))
+        R = CartesianIndex(Base.setindex(Tuple(i),min(lastindex(a,j),i[j]+1),j))
         g[i] = (a[R]-a[L])/((R[j]-L[j])*dx)
     end
     return g
 end
 
 """
-    breaking_onset(bm, η, H, u, dx, g; age=0, enstrophy=nothing, threshold=Inf, decay=1)
+    breaking_onset(bm, η, H, u, dx, g; age=0, enstrophy=nothing, threshold=Inf,
+                   decay=1, u_ref=0, depth=nothing, crest_speed=nothing,
+                   pressure=nothing, energy_density=nothing, projection=:along)
 
-Return a Boolean indicator, dissipative momentum flux, viscosity and
-enstrophy source. On a plane give a pair of velocity fields and a pair
-of spacings. Add the divergence of the returned flux to momentum.
-The eddy closure uses the rising-front rate from continuity and the
-local slope criterion of [Kazolea and Ricchiuto (2018)](@cite:Kazolea2018a).
-Pass the elapsed time since onset in seconds as age. For the roller,
-transport H times the enstrophy with the returned source following
-[Kazakova and Richard (2019)](@cite:Kazakova2019). Without that field
-the squared compressive strain supplies an instantaneous estimate.
+Test a roller or eddy closure on a wet grid. Supply elevation and positive
+total depth in m, velocity in m/s, spacing in m and gravity in m/s².
+On a plane use two component fields and a pair of spacings. Centre interior
+differences and use one-sided end differences. Mismatched fields raise
+`DimensionMismatch` and invalid physical values raise `ArgumentError`.
+
+The signed rise is −div(Hu). Supply age in seconds for the ramp adapted
+from [Kennedy et al. (2000)](@cite:Kennedy2000) and the slope rule of
+[Kazolea and Ricchiuto (2018)](@cite:Kazolea2018a). A finite Froude
+threshold tests local speed divided by √(gH). For the front test of
+[D'Alessandro and Tomasicchio (2008)](@cite:DAlessandro2008) give reference
+velocity `u_ref` in m/s and optionally still-water `depth` in m.
+
+For [Barthelemy et al. (2018)](@cite:Barthelemy2018) supply the tracked
+`crest_speed` in m/s, signed on a line or a pair on a plane, with `:along`
+or `:norm` projection. Omission uses a long-wave proxy, signed u/√(gH)
+on a line and |u|/√(gH) on a plane. Calm water gives zero. Supply both
+excess pressure and energy density in Pa or omit both.
+
+Read `detection` for the criterion alone. The final `breaking` mask
+(also `indicator`) includes a roller enstrophy test in s⁻². Add the
+divergence of `flux` to momentum and use `enstrophy_source` for H times
+virtual enstrophy following [Kazakova and Richard (2019)](@cite:Kazakova2019).
+The default estimate squares the compressive strain. The field `viscosity`
+has units m²/s.
 
 ```jldoctest
 julia> using DispersiveWaterWaves
 
 julia> b = breaking_onset(RollerBreaking(), zeros(5), ones(5), [0.,2,2,0,0], 1, 1);
 
-julia> any(b.indicator) && minimum(b.flux) < 0
+julia> any(b.indicator) && minimum(b.flux) < 0 && b.breaking === b.indicator
 true
 ```
 """
-function breaking_onset(bm::Union{RollerBreaking,EddyViscosityBreaking},η,H,u,dx,g;
-                        age=0,enstrophy=nothing,threshold=Inf,decay=1)
+function breaking_onset(bm::_FrontClosure,η,H,u,dx,g;age=0,enstrophy=nothing,
+                        threshold=Inf,decay=1,u_ref=0,depth=nothing,crest_speed=nothing,
+                        pressure=nothing,energy_density=nothing,projection=:along)
     D = ndims(η)
     U = u isa Tuple ? u : (u,)
     Δ = dx isa Tuple ? dx : ntuple(_ -> dx,D)
     D in (1,2) && length(U)==length(Δ)==D && minimum(size(η))>=2 &&
-        all(a -> axes(a)==axes(η),(H,U...)) || throw(DimensionMismatch("match the water fields and directions"))
-    all(a -> all(isfinite,a),(η,H,U...)) && minimum(H)>0 && all(a -> _physical_number(a) && isfinite(a) && a>0,(Δ...,g)) ||
+        all(a -> a isa AbstractArray && axes(a)==axes(η),(H,U...)) ||
+        throw(DimensionMismatch("match the water fields and directions"))
+    all(a -> all(x -> _physical_number(x) && isfinite(x),a),(η,H,U...)) &&
+        minimum(H)>0 && all(a -> _physical_number(a) && isfinite(a) && a>0,(Δ...,g)) ||
         throw(ArgumentError("give finite waves, positive depths, spacing and gravity"))
     T = float(promote_type(eltype(η),eltype(H),map(eltype,U)...))
     grad(f) = ntuple(i -> _front_gradient(T.(f),T(Δ[i]),i),D)
@@ -445,28 +594,29 @@ function breaking_onset(bm::Union{RollerBreaking,EddyViscosityBreaking},η,H,u,d
     c = sqrt.(T(g) .* H)
     Dq = map(v -> grad(H .* v),U)
     rate = -sum(Dq[i][i] for i in 1:D)
+    bm = _field_closure(bm,T)
+    det = _detect(bm.criterion,slope,rate,H,T(g),U,c;age,u_ref,depth,crest_speed,
+                  pressure,energy_density,projection)
+    flag = det.breaking
     if bm isa RollerBreaking
-        strain = sum(grad(U[i])[i] for i in 1:D)
+        strain = sum(_front_gradient(T.(U[i]),T(Δ[i]),i) for i in 1:D)
+        enstrophy isa AbstractArray && axes(enstrophy)!=axes(H) &&
+            throw(DimensionMismatch("match enstrophy to the water fields"))
         φ = isnothing(enstrophy) ? min.(strain,zero(T)).^2 : T.(enstrophy)
-        all(isfinite,φ) && minimum(φ)>=0 && all(_physical_number,(decay,threshold)) && decay>=0 && threshold>=0 || throw(ArgumentError("give nonnegative enstrophy, threshold and decay"))
-        Fr = sqrt.(_l2dot(U,U)) ./ c
-        flag = (slope .>= T(bm.slope_onset)) .| (Fr .>= T(bm.froude_onset)) .| (φ .>= threshold)
+        all(isfinite,φ) && minimum(φ)>=0 && all(_physical_number,(decay,threshold)) &&
+            isfinite(decay) && decay>=0 && threshold>=0 ||
+            throw(ArgumentError("give nonnegative enstrophy, threshold and decay"))
+        flag = flag .| (φ .>= threshold)
         ν = T(bm.friction) .* H.^2 .* sqrt.(φ) .* (strain .< 0)
         source = 8 .* ν ./ H .* strain.^2 .- T(decay) .* H .* φ .* sqrt.(φ)
         ν .*= flag
         stress = 4 .* H .* ν .* strain
         flux = D==1 ? stress : ((stress,zero(stress)),(zero(stress),stress))
     else
-        all(t -> _physical_number(t) && isfinite(t),age) && minimum(age)>=0 || throw(ArgumentError("give a nonnegative elapsed time"))
-        progress = min.(one(T),T.(age) .* c ./ (T(bm.duration_factor) .* H))
-        limit = (T(13)/20 .- progress ./ 2) .* c
-        steep = slope .>= T(bm.slope_onset)
-        flag = steep .| (rate .>= limit)
-        activation = clamp.(rate ./ limit .- 1,zero(T),one(T))
-        ν = T(bm.viscosity_coeff) .* H .* max.(activation .* rate,steep .* c .* slope)
+        ν = _eddy_mixing(bm,det,slope,rate,H,c)
         tensor = ntuple(i -> ntuple(j -> ν .* (Dq[i][j] .+ Dq[j][i]) ./ 2,D),D)
         flux = D==1 ? tensor[1][1] : tensor
         source = zero(ν)
     end
-    return (; indicator=flag,flux,viscosity=ν,enstrophy_source=source)
+    return (;breaking=flag,indicator=flag,flux,viscosity=ν,enstrophy_source=source,detection=det)
 end

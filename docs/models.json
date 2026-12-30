@@ -953,7 +953,7 @@
   },
   {
     "key": "multilayer-m4",
-    "name": "Multilayer non-hydrostatic, pressurised-lid, and breaking models",
+    "name": "Multilayer non-hydrostatic flows and pressurised lids",
     "equation": "\\begin{aligned} (h_j)_t + \\nabla\\cdot(h_j u_j) &= 0,\\quad j = 1,\\ldots,N \\\\ (h_j u_j)_t + \\nabla\\cdot(h_j u_j u_j^T) + g h_j\\nabla\\eta + \\nabla(h_j\\phi_j) &= F_j \\end{aligned}",
     "symbols": [
       [
@@ -973,20 +973,71 @@
       ],
       [
         "F_j",
-        "Surf-zone roller or eddy-viscosity breaking dissipation",
+        "Horizontal force per unit plan area and density in layer `j`",
         "m²/s²"
       ]
     ],
-    "describes": "Arbitrary-layer non-hydrostatic vertical discretization (`MultilayerNonhydrostatic`, converging rapidly to full Euler dispersion as ``N`` grows), rigid floating-body pressurised lids (`PressurizedLid`), and surf-zone wave-breaking onset and dissipation closures (`RollerBreaking`, `EddyViscosityBreaking`, `breaking_onset`).",
-    "assumes": "Layered hydrostatic plus Keller-box non-hydrostatic pressure without overturning, with empirical onset thresholds (such as surface slope or Froude number) triggering breaking dissipation.",
-    "suits": "Use `MultilayerNonhydrostatic` when vertical velocity shear and deep-water dispersion (``k d \\geqslant 5``) matter simultaneously, `PressurizedLid` for floating breakwaters or ice plates, and `RollerBreaking` or `EddyViscosityBreaking` for surf-zone wave run-up and dissipation.",
-    "conserves": "Layer and total water mass, and total mechanical energy when breaking dissipation is inactive.",
+    "describes": "Resolve vertical shear with `MultilayerNonhydrostatic` or prescribe a rigid floating lid with `PressurizedLid`.",
+    "assumes": "The layered representation assumes a single-valued surface with a non-hydrostatic pressure correction.",
+    "suits": "Use `MultilayerNonhydrostatic` when vertical velocity shear and deep-water dispersion (``k d \\geqslant 5``) matter simultaneously and `PressurizedLid` for floating breakwaters or ice plates.",
+    "conserves": "The layer equations conserve water mass. A fixed lid does no work.",
     "solutions": "Exact linear layered dispersion relation approaching ``\\omega^2 = g k \\tanh(k d)`` quadratically with ``N``.",
-    "source": "Multilayer Keller-box scheme in [Popinet2020](@cite), pp. 4 to 18; pressurised floating-lid closure in [Bosi2019](@cite), pp. 6 to 11; breaking closures in [Kennedy2000](@cite), [Kazolea2018a](@cite) and [Kazolea2024](@cite).",
-    "use": "Write `MultilayerNonhydrostatic(dom; layers=4)`, `PressurizedLid(...)`, `RollerBreaking()`, `EddyViscosityBreaking()`, or `breaking_onset(bm, η, H, u, dx, g)`.",
+    "source": "The layer equations follow [Popinet2020](@cite) and the floating-lid pressure follows [Bosi2019](@cite).",
+    "use": "Write `MultilayerNonhydrostatic(dom; layers=4)` or `PressurizedLid(...)`.",
     "covers": [
       "MultilayerNonhydrostatic",
-      "PressurizedLid",
+      "PressurizedLid"
+    ]
+  },
+  {
+    "key": "breaking",
+    "name": "Wave breaking on a shoal",
+    "equation": "S = |\\nabla\\eta|,\\quad R = -\\nabla\\cdot(H u),\\quad c = \\sqrt{g H}",
+    "symbols": [
+      [
+        "S",
+        "Surface slope magnitude",
+        "1"
+      ],
+      [
+        "R",
+        "Signed surface rise on a fixed bed",
+        "m/s"
+      ],
+      [
+        "η",
+        "Elevation above still water",
+        "m"
+      ],
+      [
+        "H",
+        "Total depth",
+        "m"
+      ],
+      [
+        "u",
+        "Horizontal velocity",
+        "m/s"
+      ],
+      [
+        "c",
+        "Long-wave speed",
+        "m/s"
+      ],
+      [
+        "g",
+        "Gravitational acceleration",
+        "m/s²"
+      ]
+    ],
+    "describes": "Choose the first crossing separately from the strength of the momentum mixing. Read `breaking_model(p)`, `breaking_criterion(p)` and `breaking_onset(p, state)` on a `FiniteVolumeSolver`.",
+    "assumes": "The surface is single valued. The long-wave proxy for a tracked crest needs calibration on a shoal. Dry cells remain inactive.",
+    "suits": "Use `KazoleaRicchiutoCriterion` for slope or rise, `DAlessandroCriterion` for rise relative to the flow and `BarthelemyBannerCriterion` for a crest flux test. Evaluate `zone_froude` on a connected patch.",
+    "conserves": "The added face flux transfers momentum and leaves water volume unchanged. Compare energy loss with a run without breaking.",
+    "solutions": "A uniform lake at rest has zero breaking viscosity.",
+    "source": "The tests adapt [Kazolea2018a](@cite), [Kazolea2024](@cite), [DAlessandro2008](@cite), [Barthelemy2018](@cite) and [Banner2014](@cite). The mixing laws draw on [Kennedy2000](@cite) and [Kazakova2019](@cite).",
+    "use": "Pass `breaking=EddyViscosityBreaking(criterion=rule)` or `breaking=RollerBreaking(criterion=rule)` to `FiniteVolumeSolver`.",
+    "covers": [
       "RollerBreaking",
       "EddyViscosityBreaking"
     ]

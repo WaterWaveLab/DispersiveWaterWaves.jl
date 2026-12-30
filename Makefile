@@ -8,7 +8,7 @@ export OPENBLAS_NUM_THREADS = 1
 export MKL_NUM_THREADS = 1
 export JULIA_NUM_THREADS = 1
 export RAYON_NUM_THREADS = 1
-PAGES = index tutorial-wall tutorial-digits tutorial-equation tutorial-front tutorial-discretizations tutorial-2d-deep-whitham models wall waves meetings bore state accuracy losses equations trust extended-models deep-variable-bed discretizations boundaries problems reference
+PAGES = index tutorial-wall tutorial-digits tutorial-equation tutorial-front tutorial-discretizations tutorial-2d-deep-whitham tutorial-breaking models wall waves meetings bore state accuracy losses equations trust extended-models deep-variable-bed discretizations boundaries problems reference
 .NOTPARALLEL:
 .PHONY: docs check tutorials measure figures
 docs check:

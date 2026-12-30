@@ -211,8 +211,12 @@ monitor `1 + adaptivity |ηₓ|`. Set `breaking=true` to suppress dispersion
 above `slope_threshold` or `froude_threshold` and mix momentum with
 `eddy_viscosity` in m²/s. This local closure uses the slope test of
 [Kazolea and Ricchiuto (2024)](@cite:Kazolea2024), Section 2.4.
-It does not evolve the enstrophy of [Kazakova and Richard (2019)](@cite:Kazakova2019),
-Section 5.3.
+The Boolean switch retains its two original tests and constant mixing.
+Pass `breaking=EddyViscosityBreaking()` or `breaking=RollerBreaking()`
+for a local viscosity and the full `breaking_criterion` of the closure.
+Both use instantaneous wet-cell data. The roller uses compression as
+a proxy for the enstrophy of [Kazakova and Richard (2019)](@cite:Kazakova2019).
+Use `false` or `nothing` for an undamped front.
 
 ```jldoctest
 julia> using DispersiveWaterWaves, WaterWaveBase
@@ -225,7 +229,7 @@ julia> first(surface_nodes(p))
 0.125
 ```
 """
-struct FiniteVolumeSolver{D,T<:AbstractFloat,Dom,B,R,A,F,M} <: AbstractDispersiveProblem{D,T}
+struct FiniteVolumeSolver{D,T<:AbstractFloat,Dom,B,R,A,F,M,BM} <: AbstractDispersiveProblem{D,T}
     disc::FiniteVolume{D,T}
     domain::Dom
     model::Symbol
@@ -247,6 +251,8 @@ struct FiniteVolumeSolver{D,T<:AbstractFloat,Dom,B,R,A,F,M} <: AbstractDispersiv
     slope_threshold::T
     froude_threshold::T
     eddy_viscosity::T
+    breaking_model::BM
+    fixed_mixing::Bool
 end
 
 function _fv_method(method)
@@ -300,11 +306,43 @@ function FiniteVolumeSolver(mesh::FiniteVolume, dom::_FVDomain; model=:saint_ven
     (model === :rsv || !iszero(β1) || !iszero(β2)) &&
         !(model in (:rsv,:sgn) && dispersive_path === :elliptic) &&
         throw(ArgumentError("modified coefficients require the momentum formulation"))
+    bm = if breaking === true
+        # A zero legacy threshold marks every wet cell. Keep that exact
+        # threshold on the solver, even below the positive range of the rule.
+        lo = nextfloat(zero(T))
+        rule = KazoleaRicchiutoCriterion(T;slope_onset=max(lo,slope),
+                                         froude_onset=max(lo,T(froude_threshold)))
+        EddyViscosityBreaking(;criterion=rule,viscosity_coeff=T(eddy_viscosity))
+    elseif breaking === false || isnothing(breaking)
+        nothing
+    elseif breaking isa AbstractBreakingModel
+        breaking
+    else
+        throw(ArgumentError("give true, false, nothing or an AbstractBreakingModel for breaking"))
+    end
     return FiniteVolumeSolver(f,dom,model,bathymetry,bed_rate,bed_acceleration,inflow,method,
         T(gravity),T(density),T(manning),T(quadratic),γ,b,T(λ),moving_grid,T(adaptivity),
-        breaking,slope,T(froude_threshold),T(eddy_viscosity))
+        !isnothing(bm),slope,T(froude_threshold),T(eddy_viscosity),bm,breaking === true)
 end
 
+"""
+    breaking_model(p)
+
+Return the attached closure or `nothing`. An explicit eddy closure
+uses local mixing adapted from [Kennedy et al. (2000)](@cite:Kennedy2000).
+With `breaking=true` the model records the settings of the original
+constant-viscosity switch. Query `breaking_onset(p, state)` for its mask.
+
+```jldoctest
+julia> using DispersiveWaterWaves
+
+julia> p = FiniteVolumeSolver(FiniteVolume(8); breaking=RollerBreaking());
+
+julia> breaking_model(p) isa RollerBreaking
+true
+```
+"""
+breaking_model(p::FiniteVolumeSolver) = p.breaking_model
 domain(p::FiniteVolumeSolver) = p.domain
 discretization(p::FiniteVolumeSolver) = p.disc
 boundary_conditions(p::FiniteVolumeSolver) = p.disc.bc
@@ -315,6 +353,11 @@ function Base.show(io::IO,p::FiniteVolumeSolver)
     print(io,"FiniteVolumeSolver(:",p.model,", ",join(d.sizes,"×"),
           " cells, :",d.reconstruction,", :",d.flux)
     p.model in (:sgn,:rsv) && print(io,", :",_fv_path(p))
+    if p.fixed_mixing
+        print(io,", breaking=true")
+    elseif p.breaking
+        print(io,", breaking=",nameof(typeof(breaking_model(p))),"(",nameof(typeof(breaking_criterion(p))),")")
+    end
     print(io,")")
 end
 function capabilities(p::FiniteVolumeSolver{D}) where D
@@ -798,16 +841,79 @@ end
     base-jump,base+jump
 end
 
-function _fv_breakers(p,H,η,u,w)
-    mask = falses(size(H))
-    p.breaking || return mask
-    grad = _fv_grad(p.disc,w,η)
-    for I in CartesianIndices(H)
-        mask[I] = H[I] > p.disc.dry_tol &&
-            (_fv_norm2(_fv_at(grad,I)) >= p.slope_threshold^2 ||
-             _fv_norm2(_fv_at(u,I)) >= p.froude_threshold^2*p.gravity*H[I])
+# A further closure can implement breaking_onset(model, cell) for the
+# same named wet-cell inputs and return a Boolean and a viscosity in m²/s.
+_fv_mixing(bm::AbstractBreakingModel,cell) = breaking_onset(bm,cell)
+function _fv_mixing(bm::_FrontClosure,cell)
+    (;slope,rate,H,g,u,strain) = cell
+    c = sqrt(g*H)
+    det = _detect(bm.criterion,slope,rate,H,g,u,c)
+    ν = if !det.breaking
+        zero(H)
+    elseif bm isa RollerBreaking
+        oftype(H,bm.friction)*H^2*max(-strain,zero(H))
+    else
+        _eddy_mixing(bm,det,slope,rate,H,c)
     end
-    mask
+    (;breaking=det.breaking,viscosity=ν)
+end
+
+function _fv_breakers(p,H,η,u,w)
+    f,g,T = p.disc,p.gravity,eltype(H)
+    mask = falses(size(H))
+    p.breaking || return mask,nothing,zero(T)
+    grad = _fv_grad(f,w,η)
+    ν = _fv_zero(H)
+    if p.fixed_mixing
+        for I in CartesianIndices(H)
+            mask[I] = H[I] > f.dry_tol &&
+                (_fv_norm2(_fv_at(grad,I)) >= p.slope_threshold^2 ||
+                 _fv_norm2(_fv_at(u,I)) >= p.froude_threshold^2*g*H[I])
+            mask[I] && (ν[I] = p.eddy_viscosity)
+        end
+        return mask,ν,p.eddy_viscosity
+    end
+    rate = _fv_div(f,w,map(v -> H.*v,u))
+    bm = _field_closure(p.breaking_model,T)
+    strain = bm isa EddyViscosityBreaking ? nothing : _fv_div(f,w,u)
+    for I in CartesianIndices(H)
+        H[I] > f.dry_tol || continue
+        cell = (;slope=sqrt(_fv_norm2(_fv_at(grad,I))),rate=-rate[I],H=H[I],
+                g,u=_fv_at(u,I),strain=isnothing(strain) ? zero(T) : strain[I])
+        result = _fv_mixing(bm,cell)
+        mask[I] = result.breaking
+        mask[I] || continue
+        ν[I] = result.viscosity
+        isfinite(ν[I]) && ν[I]>=0 || throw(ArgumentError("give a finite nonnegative breaking viscosity"))
+    end
+    return mask,ν,maximum(ν)
+end
+
+"""
+    breaking_onset(solver::FiniteVolumeSolver, state)
+
+Read the exact `breaking` mask (also `indicator`) and `viscosity` in m²/s
+used by the solver at this instant. Dry cells stay inactive. Each stage
+uses a fresh front, zero reference velocity and the long-wave crest proxy.
+For a custom model extend `breaking_onset(model, cell)`. The named tuple
+contains `slope`, signed `rate`, `H`, `g`, velocity tuple `u` and divergence
+`strain` in SI units. Return `breaking` and a finite nonnegative `viscosity`.
+
+```jldoctest
+julia> using DispersiveWaterWaves
+
+julia> p = FiniteVolumeSolver(FiniteVolume(8); breaking=RollerBreaking());
+
+julia> any(breaking_onset(p, fv_state(p, 0, 0)).breaking)
+false
+```
+"""
+function breaking_onset(p::FiniteVolumeSolver,s::_FVState)
+    _fv_check(p,s)
+    d = _fv_bed(p,s.x,s.t)
+    u = _fv_velocity(p,s,s.widths,s.x,s.t,d)
+    flag,ν,_ = _fv_breakers(p,s.H,s.H.-d,u,s.widths)
+    (;breaking=flag,indicator=flag,viscosity=isnothing(ν) ? _fv_zero(s.H) : ν)
 end
 
 # Staggered pressure diffusion and reaction in Eqs. (2.9) to (2.16).
@@ -950,7 +1056,7 @@ function _fv_primitives(p,s,w,x,t)
     d = _fv_bed(p,x,t)
     η = H .- d
     u = _fv_velocity(p,s,w,x,t,d)
-    mask = _fv_breakers(p,H,η,u,w)
+    mask,viscosity,νmax = _fv_breakers(p,H,η,u,w)
     path = _fv_path(p)
     m = _fv_vec(s,ndims(H))
     Q = path in (:elliptic,:msv) ? map(a -> H.*a,u) : m
@@ -966,7 +1072,7 @@ function _fv_primitives(p,s,w,x,t)
             b[I] = s.b[I]/H[I]
         end
     end
-    return (; H,d,η,u,Q,m,a,b,K,mask)
+    return (; H,d,η,u,Q,m,a,b,K,mask,viscosity,νmax)
 end
 
 function _fv_pair(p,w,V,I,k)
@@ -1147,7 +1253,7 @@ function _fv_limits(p,V,F,w)
                 speed *= sqrt(p.potential/p.γ)
             end
             rate += speed/h
-            p.breaking && (rate += 2p.eddy_viscosity/h^2)
+            p.breaking && (rate += 2V.νmax/h^2)
         end
         drain[I] = loss>0 ? V.H[I]/loss : T(Inf)
         if _fv_path(p) === :relaxation && V.H[I]>p.disc.dry_tol && !V.mask[I]
@@ -1245,11 +1351,14 @@ function _fv_gather!(out,p,s,V,F,w,step,linear)
                     weight = path === :msv ? one(T) : (l.h+r.h)/2
                     flux += a.plus-b.minus - g*weight*(r.η-l.η)
                 end
-                if p.breaking && !iszero(p.eddy_viscosity)
+                if p.breaking && !iszero(V.νmax)
                     for side in (-1,1)
                         J = _fv_near(f,I,k,side)
-                        if V.mask[I] || V.mask[J]
-                            flux += p.eddy_viscosity*min(h,H[J])*(V.u[j][J]-V.u[j][I])/_fv_gap(w,I,J,k)
+                        # Use one symmetric face coefficient on the two
+                        # sides. Only horizontal momentum crosses this way.
+                        ν = max(V.viscosity[I],V.viscosity[J])
+                        if !iszero(ν) && (p.fixed_mixing || min(h,H[J])>f.dry_tol)
+                            flux += ν*min(h,H[J])*(V.u[j][J]-V.u[j][I])/_fv_gap(w,I,J,k)
                         end
                     end
                 end

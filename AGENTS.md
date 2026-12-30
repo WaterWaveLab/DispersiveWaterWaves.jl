@@ -27,11 +27,12 @@ non-periodic backends (`ChebyshevDispersiveSolver`, `CompactFDSolver`,
 `spatial_nodes` and the solver's documented state constructor (such as
 `fv_state`).
 
-Six decision-driven tutorials live in `docs/examples/tut_*.jl`:
+Seven decision-driven tutorials live in `docs/examples/tut_*.jl`:
 [wall](docs/src/tutorial-wall.md), [digits](docs/src/tutorial-digits.md),
 [equation](docs/src/tutorial-equation.md), [front](docs/src/tutorial-front.md),
-[discretisations](docs/src/tutorial-discretizations.md), and
-[two-dimensional, deep, and open-boundary waves](docs/src/tutorial-2d-deep-whitham.md).
+[discretisations](docs/src/tutorial-discretizations.md),
+[two-dimensional, deep, and open-boundary waves](docs/src/tutorial-2d-deep-whitham.md),
+and [breaking on a shoal](docs/src/tutorial-breaking.md).
 
 ## A reusable step
 

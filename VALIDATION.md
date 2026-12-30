@@ -35,6 +35,7 @@ The library gives 0.8383. Lengths are in depths, and 0.3875 is the height of the
 | Deep-water `gKG`/`dSGN`, `cosh`, variable-bed `MSV`/`FNWD`/multilayer, breaking | Corrected Sherman–Morrison `D̂`, translation-invariant `msv_steady_flow`, `PreissmannBox`, `subsurface_velocity`, `well_posedness_monitor`, extreme scales | 10⁻¹² (identities, steady heads & multi-symplectic defects) to 4 × 10⁻⁶ (coarse-grid relaxation convergence) |
 | Chebyshev ultraspherical, Compact FD, and SBP-SAT FD | Exact polynomial differentiation, `O(1)` Neumann conditioning (7.16 to 7.27), discrete SBP identity, split-form energy conservation | 10⁻¹² (operators & invariants) to 3 × 10⁻⁷ (finite-mesh dispersive evolution) |
 | Well-balanced 1D/2D finite volumes | Lake-at-rest over steps and dry islands, strict positivity `H ⩾ 0`, Ritter/Stoker/Thacker exact solutions, MUSCL/UNO/CWENO orders | 10⁻¹⁴ (lake-at-rest & mass conservation), 2nd/3rd-order smooth convergence |
+| Breaking on a shoal | The [shoaling calculation](docs/examples/tut_breaking.jl) compares three onset rules and two closures against a control on the same mesh. | The volume change stays below 10⁻¹³. For the default eddy closure on the two finest grids the first sampled positions differ by less than 2 cm and the energy losses by less than 0.8 percentage points. |
 | CG, DG (`:ldg`, `:dgsem`, `:hdg`), Bloch dispersion, and open boundaries | Matrix-matched Bloch branches across all discretisations, moving-bed volume conservation, active wavemaker, EHD pressure, backward-wave PML guard | 10⁻¹² (Bloch matrices, mass & smooth linear propagation) to 2 × 10⁻⁸ (nonlinear Galerkin energy drift on coarse meshes) |
 
 ## Symbolic verification
@@ -43,14 +44,14 @@ Three standalone SymPy scripts in `docs/verify/` verify the analytical derivatio
 
 ## Results
 
-On 29 December 2026 all 6,410 checks passed on both Julia 1.13.5 and Julia 1.10.14 on Linux x86-64 with single threading and zero method ambiguities across all 116 public symbols.
+On 30 December 2026 all 6,999 checks passed for DispersiveWaterWaves v0.1.1 with WaterWaveBase v0.1.3 on both Julia 1.13.6 and Julia 1.10.14. Each run used one thread on Linux x86-64. The library exposes 122 public names and has no method ambiguities.
 
-| Groups | Checks (Julia 1.13.5 & 1.10.14) |
+| Groups | Checks (Julia 1.13.6 and 1.10.14) |
 | --- | --- |
-| `readers` (ExplicitImports, help & doctests, README/AGENTS/llms, 20 examples & tutorials, Aqua) | 97 |
+| `readers` (ExplicitImports, help & doctests, README/AGENTS/llms, 17 examples and seven tutorials, Aqua) | 100 |
 | `waves`, `meetings`, `balances`, `symmetries`, `forcing`, `precision` | 265 |
 | `solver`, `regime`, `arrays`, `laws`, `ladder` | 512 |
 | `steady`, `guards`, `numbers`, `manual` | 240 |
-| `spectral_extended`, `deep_and_variable_bed` | 1,552 |
-| `discretizations_cheb_fd`, `discretizations_fv`, `discretizations_cg_dg_bc` | 3,744 |
-| **Total** | **6,410** |
+| `spectral_extended`, `deep_and_variable_bed` | 1,789 |
+| `discretizations_cheb_fd`, `discretizations_fv`, `discretizations_cg_dg_bc` | 4,093 |
+| **Total** | **6,999** |

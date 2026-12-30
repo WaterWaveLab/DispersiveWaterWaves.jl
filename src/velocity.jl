@@ -51,12 +51,17 @@ end
 slope!(b, k, a) = (@. b = im * k * a)
 mean_product(a, b) = 2real(dot(a, b)) - real(a[1]) * real(b[1])
 
+# Keep the literal powers inside scalar calls. Broadcasting the exponent
+# itself allocates two references per power on Julia 1.10 with bounds checks.
+_square(x) = x^2
+_cube(x) = x^3
+
 function set_depth!(m::Motion, η)
     γ = m.p.γ
     to_points!(m.H, m, η)
     m.H .+= m.p.domain.depth
     all(>(0), m.H) || return false
-    @. m.c = γ * m.H^3
+    @. m.c = γ * _cube(m.H)
     m.p.κ === m.p.k && factor!(m.ring, m.H, m.c, only(m.p.domain.lengths) / length(m.H))
     return true
 end
@@ -109,7 +114,7 @@ function by_waves!(b, m::Motion, a)
     to_points!(m.work, m, a)
     m.work ./= m.H
     to_waves!(m.z, m, m.work)
-    @. m.z *= d / (1 + γ * (m.p.κ * d)^2)
+    @. m.z *= d / (1 + γ * _square(m.p.κ * d))
     to_points!(m.work, m, m.z)
     m.work ./= m.H
     return to_waves!(b, m, m.work)

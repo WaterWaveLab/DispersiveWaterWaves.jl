@@ -288,7 +288,7 @@ $ H_t+(H u)_x=0, quad U_t+∂_x (g η+(u^2+v^2)\/2+v d_t)=0. $ <msv-fluxes>
 }),caption:[The solid curve gives $H+A\/H^2$ at $x=0$ on the bed $d=1+0.1 sin x$, where $d=1$ and $d_x=0.1$. Here $Q=0.5$, $E=0.125$ and $g=1$ in SI units. The dashed line gives the available $E+d=1.125$ m. At the two dots the discharge is the same. Lower the line to the minimum and the two currents merge.]) <msv-branches>
 
 #remark[
-  The coefficient of $-Z^2$ in equation (2.24) of #cite(<Dutykh2013>,supplement:[pp. 9771–9773]) and equation (4.87) of #cite(<Clamond2024>,supplement:[pp. 59–60]) contains $1$ where @msv-steady-cubic has $d(x)\/d_0$, and their printed Remarks 5 and 4.10 also drop the local depth. The corrected classical limit sets $m=1$ while retaining $d(x)\/d_0$. A horizontal tangent at the top of a bump does not restore the upstream depth.
+  The coefficient of $-Z^2$ in equation (2.24) of #cite(<Dutykh2013>,supplement:[pp. 9771–9773]) and equation (4.87) of #cite(<Clamond2024>,supplement:[pp. 59–60]) contains $1$ where @msv-steady-cubic has $d(x)\/d_0$, and the corresponding remarks numbered 5 and 4.10 also drop the local depth. The corrected classical limit sets $m=1$ while retaining $d(x)\/d_0$. A horizontal tangent at the top of a bump does not restore the upstream depth.
 
   For a different bed, consider the profiles in their respective figures 2 and 4.16. Their data give $d_0=g=1$, $F=2$ and $d=1\/2$ at the summit in the stated units. The plotted $η=1\/2$ there gives $H=1$ and head $5\/2$ instead of $2$. The correct polynomial factors as $(Z-2)(Z^2-Z\/2-1)$. Its smaller positive root is $(1+sqrt(17))\/4$, so the local supercritical elevation is $(sqrt(17)-1)\/4$ metres. The current can indeed cross both flanks. With $t=(x\/2.5)^2$ between zero and one on the bump in their units, $L=2.5+t-t^2\/2$ and $m=1+0.64 t(1-t)^2$. Thus $4L^3 gt.eq.slant 62.5+37.5t$ while $27A lt.eq.slant 54+34.56t$.
 ]
@@ -394,8 +394,32 @@ One layer gives $c^2\/(g d)=1\/(1+s^2\/4)$. For fixed $s$ and large $n$ the addi
 
 The model `PressurizedLid` holds a floating section at equilibrium. Give its full thickness in metres as `lid`, zero on open water. The draft is thickness times `density_ratio`. Under the hull $η$ equals minus the draft, so $∇⋅Q=-d_t$. Pressure enforces that constraint as in #cite(<Bosi2019>,supplement:[Eqs. (7) to (9)]). The option `dispersive=true` adds an exterior correction. This calculation holds the hull fixed throughout the passage of the wave.
 
-*When does a front break?* A single-valued surface cannot roll over. The tests of #cite(<Kazolea2018a>) and #cite(<Kazolea2024>) use local slope and surface rate as indicators. The call `breaking_onset(bm, η, H, u, dx, g)` returns `indicator`, `flux`, `viscosity` and `enstrophy_source`. Add the divergence of the flux to momentum. The call alone does not advance the wave.
+== Where should dissipation start? <breaking-rules>
 
-The choice `RollerBreaking` flags slope, Froude number or supplied enstrophy above the chosen thresholds. The defaults for the first two are 0.35 and 1.2. In compression the stress is $4 H ν ∇⋅u$ with $ν$ proportional to $H^2 sqrt(φ)$ for enstrophy $φ$. For a history of the front transport $H φ$ with the returned source, following #cite(<Kazakova2019>,supplement:[Eqs. (5.1) and (5.12)]). Without that field the squared compressive strain gives an instantaneous estimate.
+A single-valued surface cannot roll over. A criterion marks cells where the description may fail, and a closure decides how much momentum to mix. In @tutorial-breaking the same onset leaves two different crest heights. Query `breaking_model(p)` for the closure and `breaking_criterion(p)` for its rule. Both return `nothing` on a problem with no closure. The types and the queries come from WaterWaveBase.
 
-The choice `EddyViscosityBreaking` combines the slope test with a rising-front rate $-∇⋅(H u)$. Following #cite(<Kennedy2000>,supplement:[Eqs. (9) to (13)]), the rate threshold falls linearly from $0.65 sqrt(g H)$ to $0.15 sqrt(g H)$ over $5 sqrt(H\/g)$ by default. Supply `age` in seconds since onset. The thresholds describe the chosen closure. A collision or a shoal can give the same local slope with a different history, so record which criterion triggered the loss.
+For `breaking_onset(bm, η, H, u, dx, g)` give elevation $η$ and positive total depth $H$ in metres, velocity $u$ in m/s, spacing in metres and gravity $g$ in m/s². On a plane give velocity components and spacings in pairs. Centre the differences inside and use one-sided differences at the ends. For a stationary bed continuity gives the signed rise rate $R$. The other local inputs are the slope magnitude $S$, the long-wave speed $c$ and the cell Froude number $F$,
+$ R=-∇⋅(H u), quad S=abs(∇η), quad c=sqrt(g H), quad F=abs(u)\/c. $
+
+*Slope or rise.* The rule `KazoleaRicchiutoCriterion` adapts #cite(<Kazolea2018a>,supplement:[pp. 20–21]) and #cite(<Kazolea2024>,supplement:[section 2.4]). It flags $S gt.eq.slant S_0$, $R gt.eq.slant L$ or $F gt.eq.slant F_0$ for finite $F_0$. A rapid fall alone does not pass this signed rate test. The default slope is 0.35. The local speed test is off by default for eddy mixing and starts at 1.2 for the default roller. For age $a gt.eq.slant 0$ in seconds the ramp adapted from #cite(<Kennedy2000>,supplement:[pp. 40–41, (9)–(13)]) uses total depth here,
+$ τ=min(1,a/(D sqrt(H\/g))), quad L=c ((1-τ) γ_0+τ γ_1), quad
+  (γ_0,γ_1,D)=(0.65,0.15,5). $
+After identifying one connected patch use its extremes to compute `zone_froude(H_max, H_min)`. The value $sqrt(r(r+1)\/2)$ for $r=H_max\/H_min$ describes the patch and equals one for a single cell. It need not equal $F$.
+
+*Rise relative to the flow.* The call `DAlessandroCriterion()` uses the strict test of #cite(<DAlessandro2008>,supplement:[pp. 1177–1178, (14)–(15)]),
+$ R>B, quad B=(c-u_"ref")/1.47. $
+Supply `u_ref` in m/s for the reference level used by the model. The default is zero. A still-water `depth` $d$ gives the equivalent slope $B\/sqrt(g d)$.
+
+*Flux at a crest.* Following #cite(<Barthelemy2018>,supplement:[pp. 473–476, (5.6)–(5.9)]), `BarthelemyBannerCriterion` compares a flux speed with the velocity $C$ of a tracked crest. Supply `crest_speed` as a signed speed or a nonzero horizontal pair. Give both excess pressure $p$ and positive energy density $E$ in Pa below the surface. At the surface omit both and take the factor $1+p\/E$ to be one. The default projection gives
+$ I=(1+p\/E) (u⋅C)/(C⋅C), quad I>I_0, quad I_0=0.855. $
+Choose `projection=:norm` for $abs(1+p\/E) abs(u)\/abs(C)$. Without a tracked crest use $u\/c$ on a line, signed towards increasing $x$, or $abs(u)\/c$ on a plane, before applying the pressure factor. Calm water gives zero. Crest speed can vary substantially (#cite(<Banner2014>)). The range 0.85 to 0.86 concerns deep and intermediate water. A depth average and a long-wave speed on a shoal require separate calibration.
+
+*From the flag to the stress.* The field `detection` contains the criterion alone. The final mask `breaking` is also available as `indicator`. For `EddyViscosityBreaking` the viscosity $ν$ in m²/s vanishes off the mask. On it multiply $H$ and `viscosity_coeff` (default 0.2) by the following speed. Write $A(z)=min(1,max(0,z))$.
+$ Q_"slope" &= max(A(R\/L-1) R, χ c S), \
+  Q_"rise" &= max(A((R-B)\/B) max(R,0), c S), \
+  Q_"crest" &= max((I-I_0)c, c S). $
+Here $χ$ is one for a slope or Froude crossing and zero otherwise. For $L=0$ the first term becomes $max(R,0)$. For $B lt.eq.slant 0$ set the second activation factor to one. The last two speeds are local mixing choices for these rules. Without an explicit criterion the eddy rule uses the precision of the water fields. A supplied rule keeps its own precision in promotion. The eddy flux is $ν$ times the symmetric part of $∇(H u)$.
+
+The roller adapts the compressive stress and virtual enstrophy of #cite(<Kazakova2019>,supplement:[pp. 568–570 and 578]). Write $q=∇⋅u$. Supply nonnegative enstrophy $φ$ in s⁻² or use $min(q,0)^2$. The additional flag $φ gt.eq.slant φ_0$ is off for the default infinite threshold. With friction $f=0.1$ by default set $ν_* = f H^2 sqrt(φ)$ in compression and zero otherwise. The returned `enstrophy_source` for transporting $H φ$ uses the virtual viscosity before masking,
+$ 8 ν_* q^2\/H - λ H φ sqrt(φ), quad λ="decay". $
+The roller sets $ν=ν_*$ on the final mask and zero elsewhere. Its isotropic stress has diagonal $4 H ν q$. Add the divergence of the returned `flux` to momentum. This call alone does not advance the water. The finite-volume solver uses these viscosities in a face flux as described in @finite-volume.

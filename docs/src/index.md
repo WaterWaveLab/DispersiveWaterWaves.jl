@@ -13,7 +13,7 @@ Pkg.Registry.add("General")
 Pkg.Registry.add(Pkg.RegistrySpec(
     url="https://github.com/WaterWaveLab/WaterWaveRegistry.git"))
 Pkg.activate("longwaves"; shared = true)
-Pkg.add(["DispersiveWaterWaves", "WaterWaveBase"])
+Pkg.add(["DispersiveWaterWaves", "WaterWaveBase", "WaveTimeSteppers"])
 ```
 
 Start a fresh session with `julia --project=@longwaves`. Each example runs on its own.
@@ -40,7 +40,7 @@ If you are not sure on a flat periodic channel, take `SerreGreenNaghdi(box; β=2
 
 ## Choose a tutorial
 
-Each tutorial starts from a physical decision, lets one sensible step go wrong, and ends with a verified check for your own data. Follow [the height of a wall](tutorial-wall.md), [which digits you can trust](tutorial-digits.md), [which equation fits your wave](tutorial-equation.md), [whether a bore forms crests](tutorial-front.md), [which spatial discretisation fits your basin](tutorial-discretizations.md), and [two-dimensional, deep-water, steep-bed, and open-boundary waves](tutorial-2d-deep-whitham.md). Each needs ten minutes in one session.
+Each tutorial starts from a physical decision, lets one sensible step go wrong, and ends with a verified check for your own data. Follow [the height of a wall](tutorial-wall.md), [which digits you can trust](tutorial-digits.md), [which equation fits your wave](tutorial-equation.md), [whether a bore forms crests](tutorial-front.md), [which spatial discretisation fits your basin](tutorial-discretizations.md), [two-dimensional, deep-water, steep-bed, and open-boundary waves](tutorial-2d-deep-whitham.md), and [when a shoaling wave breaks](tutorial-breaking.md). Each needs ten minutes in one session.
 
 ## Choose a calculation
 

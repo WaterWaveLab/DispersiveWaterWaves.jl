@@ -28,21 +28,21 @@ function flux!(rate, m::Motion, w)
     find_velocity!(m, w.η, w.q) || return false
     @. m.work = m.H * m.u
     to_waves!(rate.η, m, m.work)
-    @. rate.η -= d * w.q / (1 + γ * (κ * d)^2)
-    @. m.work = (m.q - m.u / 2) * m.u - 3γ / 2 * (m.H * m.v)^2
+    @. rate.η -= d * w.q / (1 + γ * _square(κ * d))
+    @. m.work = (m.q - m.u / 2) * m.u - 3γ / 2 * _square(m.H * m.v)
     β > 0 || p.τ > 0 || return (to_waves!(rate.q, m, m.work); true)
     slope!(m.z, k, w.η)
     to_points!(m.u, m, m.z)
     if β > 0
-        @. m.work -= β * g / 2 * m.H * m.u^2
+        @. m.work -= β * g / 2 * m.H * _square(m.u)
         to_points!(m.v, m, slope!(m.z, k, m.z))
         @. m.work -= β * g / 2 * (m.H - d) * (m.H + d) * m.v
     end
     to_waves!(rate.q, m, m.work)
     if p.τ > 0                                                  # η_x − η_x/r = η_x³/(r + r²) with r² = 1 + η_x²
-        @. m.work = m.u^3 / (sqrt(1 + m.u^2) + 1 + m.u^2)
+        @. m.work = _cube(m.u) / (sqrt(1 + _square(m.u)) + 1 + _square(m.u))
         to_waves!(m.z, m, m.work)
-        @. rate.q += p.τ * g * d^2 * im * k * m.z
+        @. rate.q += p.τ * g * _square(d) * im * k * m.z
     end
     return true
 end

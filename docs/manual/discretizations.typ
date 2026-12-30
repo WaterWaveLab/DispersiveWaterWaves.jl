@@ -106,7 +106,11 @@ Take $α_i=1$ for zero loss. The receiving cell gets the same transfer. This pro
 
 *Where does dispersion enter?* For the waves of #cite(<Serre1953a>,supplement:[Eq. (22) on p. 860]) choose `model=:sgn`. The path `:elliptic` recovers velocity from momentum. The path `:pressure` solves for nonhydrostatic pressure with the classical bed terms. Check the sign condition of #cite(<Khakimzyanov2019>,supplement:[Eq. (2.16)]) with `well_posedness_monitor`. The path `:relaxation` advances an extra height and its material derivative explicitly, following #cite(<Favrie2017>,supplement:[Eq. (21)]) for flat-bed dispersion. Increasing `λ` stiffens the restoring force and shortens the step. Other models relax pressure (#cite(<Escalante2020>,supplement:[Eq. (24)])) or project two layers (#cite(<Escalante2019>,supplement:[Eq. (32)])).
 
-In the surf zone `breaking=true` turns off dispersion locally when the slope or Froude number exceeds its threshold. An eddy viscosity mixes momentum there. The slope test follows #cite(<Kazolea2024>,supplement:[§2.4]). The enstrophy evolution of #cite(<Kazakova2019>,supplement:[§5.3]) would require another field.
+*Where does the energy go?* Choose `breaking=false` or `nothing` for the control. With `breaking=true` the original switch retains its inclusive slope and local Froude tests and the constant `eddy_viscosity` in m²/s. A zero threshold flags every wet cell. A supplied `RollerBreaking` or `EddyViscosityBreaking` uses its full rule from @breaking-rules at each stage with zero age, zero reference velocity and the long-wave crest proxy. The call `breaking_onset(p, s)` gives the actual mask and viscosity. The solver suppresses the dispersive correction locally and leaves dry cells inactive.
+
+For the roller set $ν=f H^2 max(-∇⋅u,0)$ on flagged cells. The solver uses instantaneous compression without transporting enstrophy. For eddy mixing use the selected speed in @breaking-rules. Across neighbouring wet cells $i,j$ separated by $δ$ the additional momentum flux into $i$ per unit face length is
+$ J_(i j)=max(ν_i,ν_j) min(H_i,H_j) (u_j-u_i)\/δ. $
+Exchanging the cells reverses this flux. The pair contributes $-max(ν_i,ν_j) min(H_i,H_j) abs(u_j-u_i)^2\/δ$ to the velocity work per unit face length and density. The water transfer is unchanged. On a uniform mesh the two neighbours along each axis add at most $2ν_max\/h^2$ to the diffusion rate for spacing $h$. The step bound includes this term for every axis. Numerical fluxes also remove energy, so compare with the control on the same grid (@tutorial-breaking).
 
 == Continuous and discontinuous Galerkin finite elements <cg-dg-methods>
 
@@ -188,16 +192,16 @@ Several formulas in the water-wave and numerical-analysis literature contain pri
   set text(size:9pt)
   table(columns:(1.4fr,1.4fr,2.2fr),align:(left,left,left),
     table.header([*Source*],[*Printed locator*],[*Verified correction and section*]),
-    [#cite(<Whitham1974>)],[p. 478, Eq. (13.131)],[Subtract extra $c_0$ in square-root flux (@whitham-hierarchy).],
-    [#cite(<Mirie1982>); #cite(<Mitsotakis2017c>)],[pp. 476–478; §4.2, Eq. (17)],[Third-order wall-climb and phase-shift coefficients, equal-wave cubic $3\/4$ (@climb-theorem).],
-    [#cite(<Marchant1990>)],[p. 266, Eqs. (2.6)–(2.7)],[Replace $β η_(x x x)\/3$ by $β η_(x x)\/3$ in $f_x$ (@whitham-hierarchy).],
-    [#cite(<Kichenassamy1992>)],[p. 1145, Eq. (3.2)],[Correct sign of $p t$ in phase speed $p-36 μ^2\/(169 α)$ (@whitham-hierarchy).],
-    [#cite(<Olver2013>)],[p. 467, Eq. (2.2)],[Unprimed Chebyshev norm factors $1\/π$ and $2\/π$ (@chebyshev-ultraspherical).],
-    [#cite(<Clamond2015c>)],[p. 252, Eqs. (57), (60)],[Limiting solitary crest angle for improved Serre (@highest-waves).],
+    [#cite(<Whitham1974>)],[p. 478, (13.131)],[Subtract extra $c_0$ in square-root flux (@whitham-hierarchy).],
+    [#cite(<Mirie1982>); #cite(<Mitsotakis2017c>)],[pp. 476–478 and part 4.2, (17)],[Third-order wall-climb and phase-shift coefficients, equal-wave cubic $3\/4$ (@climb-theorem).],
+    [#cite(<Marchant1990>)],[p. 266, (2.6)–(2.7)],[Replace $β η_(x x x)\/3$ by $β η_(x x)\/3$ in $f_x$ (@whitham-hierarchy).],
+    [#cite(<Kichenassamy1992>)],[p. 1145, (3.2)],[Correct sign of $p t$ in phase speed $p-36 μ^2\/(169 α)$ (@whitham-hierarchy).],
+    [#cite(<Olver2013>)],[p. 467, (2.2)],[Unprimed Chebyshev norm factors $1\/π$ and $2\/π$ (@chebyshev-ultraspherical).],
+    [#cite(<Clamond2015c>)],[p. 252, (57), (60)],[Limiting solitary crest angle for improved Serre (@highest-waves).],
     [#cite(<Dutykh2013>); #cite(<Clamond2024>)],[pp. 9771–9773; pp. 59–62],[Restore $d(x)\/d_0$ in steady cubic and $sqrt(1+d_x^2)$ in eigenvectors (@variable-bed-multilayer).],
     [#cite(<Dutykh2017>); #cite(<Clamond2024>)],[after (4.7); p. 103],[Positive-definite Fourier inverse $(I+κ^(-2) bold(k)⊗bold(k))^(-1)$ (@deep-variational).],
-    [#cite(<Clamond2018>)],[p. 241 Eq. (30), p. 244 §4.2],[Negative radicand excludes smooth solitary wave and smooth bore limit (@regularised-section).],
+    [#cite(<Clamond2018>)],[p. 241, (30) and p. 244, part 4.2],[Negative radicand excludes smooth solitary wave and smooth bore limit (@regularised-section).],
     [#cite(<LeRoux2020>)],[pp. 1858, 1861–1862, Thm. 4.2],[Non-central real traces ($λ≠1\/2$) exclude spurious stationary modes (@bloch-analysis).],
-    [#cite(<Clamond2024>)],[p. 24, Eqs. (4.36)–(4.42)],[Retain $δ=β^2$ throughout and $-3δ h^2 u_x^2\/2$ in $q$-flux (@gsgn-2d).],
-    [#cite(<Flamarion2025a>)],[p. 3, Eqs. (9), (13)–(14)],[Include $u_1$ and align zero- and one-based residual indices (@whitham-hierarchy).])
+    [#cite(<Clamond2024>)],[p. 24, (4.36)–(4.42)],[Retain $δ=β^2$ throughout and $-3δ h^2 u_x^2\/2$ in $q$-flux (@gsgn-2d).],
+    [#cite(<Flamarion2025a>)],[p. 3, (9), (13)–(14)],[Include $u_1$ and align zero- and one-based residual indices (@whitham-hierarchy).])
 },caption:[Twelve published formulas verified and corrected across this manual and confirmed in exact symbolic arithmetic.]) <errata-table>

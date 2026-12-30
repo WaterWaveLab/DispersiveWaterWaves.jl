@@ -2,6 +2,19 @@
 
 # Changelog
 
+## 0.1.1
+
+The two breaking closures now share the WaterWaveBase v0.1.3 interface.
+Choose a Kazolea–Ricchiuto, D’Alessandro or Barthelemy–Banner criterion
+and attach the closure to `FiniteVolumeSolver`. The solver reports the
+wet-cell mask and viscosity, limits the time step for momentum diffusion
+and keeps the original `breaking=true` switch. The default roller now
+also tests signed rise. The seventh [illustrated tutorial](docs/src/tutorial-breaking.md)
+compares first crossings and energy loss over a shoal.
+
+The periodic Serre–Green–Naghdi and Whitham–Boussinesq time steps
+now avoid temporary allocations on Julia 1.10 with bounds checks enabled.
+
 ## 0.1.0
 
 Initial public release of `DispersiveWaterWaves.jl` under `AGPL-3.0-only` (with optional commercial licensing via Eudaemonic Enterprises Inc.).
