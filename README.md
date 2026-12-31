@@ -103,7 +103,7 @@ Pass `breaking=EddyViscosityBreaking(criterion=DAlessandroCriterion())`
 or `breaking=RollerBreaking()` to `FiniteVolumeSolver`. Read the closure
 with `breaking_model(p)` and its rule with `breaking_criterion(p)`.
 The call `breaking_onset(p, state)` returns the current mask and viscosity.
-See the [three rules and their sources](docs/src/deep-variable-bed.md)
+See the [three rules and their sources](https://waterwavelab.org/docs/DispersiveWaterWaves/deep-variable-bed.html)
 before using a depth-averaged velocity to estimate a crest speed.
 
 ## Checks and licence
